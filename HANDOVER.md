@@ -1,22 +1,26 @@
 # HANDOVER: Prepublic
 
-_Last updated: 2026-11-30 (v0.1.0 released; v0.2.0 redesign prepared on `feat/v0.2-visual`, not pushed)_
+_Last updated: 2026-11-30 (v0.2.0 released)_
 
 ## State
 - Scanner, CLI, optional Gitleaks run, HTML/Markdown/JSON reports, synthetic examples, tests and docs are complete.
 - Renamed from RepoReady to **Prepublic** (npm `prepublic` was free on 2026-11-30; `repoready` is taken). The on-disk folder is still `repoready`, which does not affect anything that ships.
 - Released 2026-11-30:
   - GitHub: https://github.com/egemenozen1/prepublic (public; private vulnerability reporting on; topics set).
-  - npm: https://www.npmjs.com/package/prepublic (`0.1.0`, `latest`, 30 files, shasum `b43d5aa6…`). npm account `egemnozn` with 2FA.
-  - Release: https://github.com/egemenozen1/prepublic/releases/tag/v0.1.0 (tag on `01ace92`).
+  - npm: https://www.npmjs.com/package/prepublic (`0.2.0` is `latest`, 31 files, shasum `a20a4cd0…`; `0.1.0` still published). npm account `egemnozn` with 2FA.
+  - Releases: https://github.com/egemenozen1/prepublic/releases/tag/v0.2.0 (tag on `6cee823`) and v0.1.0 (tag on `01ace92`).
 - Commit identity is the GitHub noreply address, set in the repository-local Git config. The pre-rewrite commits remain only in the local reflog (never pushed; keep unless the owner decides otherwise).
 - Windows note: PowerShell blocks `npm.ps1` here, so use `npm.cmd` in the terminal.
 
-## v0.2.0 (branch `feat/v0.2-visual`, local only, awaiting visual approval)
-- Report redesign only; scanner, CLI, Gitleaks and sanitization are unchanged. Version 0.2.0 in package.json and src/version.js; CHANGELOG entry written.
-- Not pushed, not merged, not published, release v0.1.0 untouched. After approval: merge to main, push, wait for CI, `npm.cmd publish`, `gh release create v0.2.0`.
-- Verified: 40/40 tests; self-scan exit 0; contrast AA in both themes; 1440 px and 375 px rendering; interactions listed below; no console or CSP errors; package 31 files, about 128 KB, privacy grep clean.
-- Not verified: Safari and Firefox (no `backdrop-filter`/`linear()` testing there); view transitions only where Chromium supports them.
+## v0.2.0 release (2026-11-30)
+- Report redesign only; scanner, CLI, Gitleaks and sanitization unchanged.
+- Merged through PR #1 by fast-forward, so `main` carries the exact commit CI tested and the noreply identity. Branch `feat/v0.2-visual` is still on the remote (merged).
+- CI: 9/9 jobs green on `6cee823`. Two macOS jobs were cancelled at first because GitHub had no runner capacity; they passed on re-run.
+- Before publishing: package (31 files, about 131 kB) and full history privacy grep clean; every commit uses the noreply address as author and committer.
+- From npm with a clean cache: `npx prepublic@0.2.0 --demo` works; a local install has no dependencies and its `release-ready` demo scans clear.
+- npm web 2FA: press Enter in the terminal and approve in the browser. An approval link that sits too long fails with a 404 on `/-/v1/done`; run the publish again.
+- Self-scan scores 100. Its only finding is "No code of conduct" (info). A 98 seen before the commit came from `readme-broken-links`, because the README already linked a file that was not tracked yet.
+- Not verified: Safari and Firefox rendering (Chromium-based Edge only).
 
 ## Report design (src/report/ui), v0.2.0
 - Direction: a layered security console. Night (dark, default unless the system prefers light) and Frost (light) themes; glass surfaces over a field of light tinted by the verdict (red, amber, green); bento overview.
