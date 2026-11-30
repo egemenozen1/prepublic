@@ -1,0 +1,12 @@
+node_modules/
+examples/
+.prepublic/
+prepublic-*.html
+prepublic-*.md
+prepublic-*.json
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
+coverage/

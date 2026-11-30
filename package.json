@@ -1,0 +1,52 @@
+{
+  "name": "prepublic",
+  "version": "0.1.0",
+  "description": "Know what you expose before you make a Git repository public: a local, read-only clearance check for secrets, history, personal data, hygiene and licensing, with a sanitized report.",
+  "homepage": "https://github.com/egemenozen1/prepublic#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/egemenozen1/prepublic.git"
+  },
+  "bugs": {
+    "url": "https://github.com/egemenozen1/prepublic/issues"
+  },
+  "type": "module",
+  "bin": {
+    "prepublic": "bin/prepublic.js"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "scripts/make-examples.mjs",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "examples": "node scripts/make-examples.mjs examples",
+    "scan:self": "node bin/prepublic.js . --no-open --format md --out .prepublic/self-scan.md --fail-on medium",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "git",
+    "secrets",
+    "open-source",
+    "release",
+    "security",
+    "gitleaks",
+    "audit",
+    "cli",
+    "pre-publication",
+    "open-source-release",
+    "privacy"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="__CSP__">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#edefea">
+<meta name="generator" content="Prepublic">
+<title>Prepublic report</title>
+<style>__STYLES__</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to findings</a>
+<header class="bar">
+  <div class="bar-in">
+    <span class="brand" aria-label="Prepublic">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="3.2" height="18" rx=".7" fill="currentColor"/><path d="M8.7 3h6.1a5 5 0 0 1 0 10H8.7z" fill="currentColor"/></svg>
+      <span class="wordmark" aria-hidden="true">prepublic</span>
+    </span>
+    <span class="crumb" id="crumb"></span>
+    <span class="bar-actions">
+      <button class="icon-btn" type="button" id="theme" aria-label="Switch to dark theme"></button>
+      <span class="menu-wrap">
+        <button class="btn" type="button" id="export" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu">Export<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="menu" id="export-menu" role="menu" hidden>
+          <button type="button" role="menuitem" data-export="md">Markdown report<small>Sanitized, ready to share</small></button>
+          <button type="button" role="menuitem" data-export="json">JSON data<small>For scripts and CI</small></button>
+          <button type="button" role="menuitem" data-export="print">Print or save as PDF<small>Every finding expanded</small></button>
+        </span>
+      </span>
+    </span>
+  </div>
+</header>
+
+<div class="page">
+  <section class="record" aria-labelledby="verdict-title">
+    <dl class="fields" id="fields"></dl>
+    <div class="record-main">
+      <div class="verdict" id="verdict"></div>
+      <div class="gauge" id="gauge"></div>
+    </div>
+    <div class="ledger-wrap">
+      <div class="ledger-head">
+        <h2 id="ledger-title">Exposure ledger</h2>
+        <p id="ledger-hint">One mark per finding. Select a mark to open it, a category to filter.</p>
+        <div class="legend" id="legend" role="group" aria-label="Filter by severity"></div>
+      </div>
+      <div class="ledger" id="ledger" role="list" aria-labelledby="ledger-title"></div>
+    </div>
+  </section>
+
+  <main id="main" tabindex="-1">
+    <div class="tabs-row">
+      <div class="tabs" role="tablist" aria-label="Report sections" id="tabs"></div>
+    </div>
+
+    <section class="panel" id="panel-findings" role="tabpanel" aria-labelledby="tab-findings">
+      <div class="tools">
+        <label class="search">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span class="sr-only">Filter findings</span>
+          <input type="search" id="q" name="q" placeholder="Filter by path, rule or text" autocomplete="off" spellcheck="false">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <label class="check-toggle"><input type="checkbox" id="hide-reviewed" name="hide-reviewed"> Hide reviewed</label>
+        <span class="count" id="result-count" aria-live="polite"></span>
+      </div>
+      <div class="filters" id="filters"></div>
+      <div class="split">
+        <div class="list" id="list"></div>
+        <aside class="detail" id="detail" aria-label="Finding details"></aside>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist" hidden></section>
+    <section class="panel" id="panel-coverage" role="tabpanel" aria-labelledby="tab-coverage" hidden></section>
+  </main>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="application/json" id="rr-data">__DATA__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>

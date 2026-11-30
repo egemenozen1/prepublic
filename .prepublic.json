@@ -1,0 +1,4 @@
+{
+  "ignorePaths": ["test/**", "scripts/make-examples.mjs"],
+  "ignoreRules": []
+}
