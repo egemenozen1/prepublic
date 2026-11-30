@@ -1,11 +1,16 @@
 # HANDOVER: Prepublic
 
-_Last updated: 2026-11-30 (v0.1.0, ready for release review, not released)_
+_Last updated: 2026-11-30 (v0.1.0 released)_
 
 ## State
 - Scanner, CLI, optional Gitleaks run, HTML/Markdown/JSON reports, synthetic examples, tests and docs are complete.
 - Renamed from RepoReady to **Prepublic** (npm `prepublic` was free on 2026-11-30; `repoready` is taken). The on-disk folder is still `repoready`, which does not affect anything that ships.
-- Local Git repository only (`main`, one commit; author and committer are the GitHub noreply address, set in the repository-local config). **No remote, nothing pushed or published.** `package.json` keeps `"private": true` until publishing is approved.
+- Released 2026-11-30:
+  - GitHub: https://github.com/egemenozen1/prepublic (public; private vulnerability reporting on; topics set).
+  - npm: https://www.npmjs.com/package/prepublic (`0.1.0`, `latest`, 30 files, shasum `b43d5aa6…`). npm account `egemnozn` with 2FA.
+  - Release: https://github.com/egemenozen1/prepublic/releases/tag/v0.1.0 (tag on `01ace92`).
+- Commit identity is the GitHub noreply address, set in the repository-local Git config. The pre-rewrite commits remain only in the local reflog (never pushed; keep unless the owner decides otherwise).
+- Windows note: PowerShell blocks `npm.ps1` here, so use `npm.cmd` in the terminal.
 
 ## Report design (src/report/ui)
 - Direction: a clearance record. The page is a paper sheet (light) or carbon sheet (dark). Color appears only where it carries meaning (severity, check status). The motif is redaction marks: logo, evidence bars, ledger marks.
@@ -39,10 +44,20 @@ _Last updated: 2026-11-30 (v0.1.0, ready for release review, not released)_
 - `npm pack`: 30 files, about 144 KB.
 - Privacy grep is clean in the tarball, the tracked files and the full reachable Git history: no personal email, private paths or internal references.
 
-## Open (owner)
-1. Approve publishing. Then: create the GitHub repository, replace `<owner>` in README.md, remove `"private": true`, push, and run `npm publish`.
-2. The pre-rewrite commit is still in the local reflog only (never pushed). Prune it with `git reflog expire --expire=now --all && git gc --prune=now` if wanted.
+## Release checks (2026-11-30)
+- GitHub CI green on ubuntu, macos and windows × Node 20, 22, 24 (run 46507468293).
+- Real Gitleaks 8.30.1 (official release, checksum verified, isolated scratchpad):
+  - Merged and redacted on the synthetic repositories: 8 findings confirmed, no raw values.
+  - `--gitleaks require` without the binary exits 2.
+  - Gitleaks finds no leaks in this repository's history.
+- Published package verified from a clean npm cache:
+  - `npx prepublic@0.1.0 --demo` and `--version` work.
+  - Local install has 0 dependencies; the `release-ready` demo scans clear.
+
+## Next release
+- Bump `version` in package.json and `src/version.js`, then add a CHANGELOG entry.
+- Wait for green CI, then `npm.cmd publish` (2FA), `gh release create vX.Y.Z`.
 
 ## Not verified
-- Real Gitleaks binary (integration tested against a contract-faithful fake).
-- CI on GitHub; Node 20 and 22; Safari and Firefox rendering.
+- Safari and Firefox rendering of the HTML report (Chromium-based Edge only).
+- Gitleaks on macOS and Linux (tested on Windows only).
