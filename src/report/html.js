@@ -12,12 +12,11 @@ const UI = join(HERE, 'ui');
 const load = (f) => readFileSync(join(UI, f), 'utf8');
 const sha = (s) => `'sha256-${createHash('sha256').update(s, 'utf8').digest('base64')}'`;
 
-// IBM Plex (SIL OFL 1.1, see fonts/OFL.txt) is embedded as data URIs so the
-// report renders identically offline and never requests a font.
+// Geist and Geist Mono (SIL OFL 1.1, see fonts/OFL.txt) are embedded as data
+// URIs so the report renders identically offline and never requests a font.
 const FONTS = [
-  ['Prepublic Sans', 'ibm-plex-sans-latin-wght.woff2', '100 700'],
-  ['Prepublic Mono', 'ibm-plex-mono-latin-400.woff2', '400'],
-  ['Prepublic Mono', 'ibm-plex-mono-latin-500.woff2', '500 700'],
+  ['Prepublic Sans', 'geist-latin-wght-normal.woff2', '100 900'],
+  ['Prepublic Mono', 'geist-mono-latin-wght-normal.woff2', '100 900'],
 ];
 let fontCss;
 function fontFaces() {
@@ -41,7 +40,9 @@ export function safeJson(value) {
 export function renderHtml(report) {
   const template = load('template.html');
   const styles = `${fontFaces()}\n${load('styles.css')}`;
-  const script = load('app.js');
+  // Lucide icons (ISC, see ui/LICENSE-lucide.txt) are prepended to the app script.
+  const script = `${load('icons.js')}
+${load('app.js')}`;
   const csp = [
     "default-src 'none'",
     `style-src ${sha(styles)}`,

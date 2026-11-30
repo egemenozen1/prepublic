@@ -51,7 +51,7 @@ try {
     }
     const profile = mkdtempSync(join(work, 'profile-'));
     execFileSync(browser, [
-      '--headless=new', '--disable-gpu', '--lang=en-US', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
+      '--headless=new', '--force-prefers-reduced-motion', '--disable-gpu', '--lang=en-US', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
       `--user-data-dir=${profile}`, '--force-device-scale-factor=2', `--window-size=${w},${hgt}`,
       `--blink-settings=preferredColorScheme=${theme === 'light' ? 1 : 0}`,
       '--virtual-time-budget=3000', `--screenshot=${join(OUT, file)}`, pathToFileURL(rendered[name]).href + hash,

@@ -7,9 +7,9 @@
 
 <p align="center"><strong>Know what you expose before you make a repository public.</strong></p>
 
-Prepublic reviews a local Git repository the way a careful colleague would before it goes public: leaked credentials in the files <em>and</em> in the history, sensitive files, personal paths and emails, repository hygiene, documentation and licensing. It runs offline, never modifies the repository, and hands you one clearance record with a verdict, every finding, how to fix it and an honest account of what it could not check.
+Prepublic reviews a local Git repository the way a careful colleague would before it goes public: leaked credentials in the files <em>and</em> in the history, sensitive files, personal paths and emails, repository hygiene, documentation and licensing. It runs offline, never modifies the repository, and hands you one report with a verdict, every finding, how to fix it and an honest account of what it could not check.
 
-![The Prepublic clearance record for a repository that is not ready to publish: verdict, check gauge, exposure ledger with one mark per finding, and a finding with redacted evidence](docs/screenshots/report-light.png)
+![The Prepublic report for a repository that is not ready to publish: verdict, exposure scope with one point per finding, readiness ring, and a finding with redacted evidence](docs/screenshots/report-light.png)
 
 ## Try it in ten seconds
 
@@ -56,14 +56,15 @@ Every finding explains **why it matters**, **what to do** (including copy-ready 
 
 ## The report
 
-A Prepublic report reads like a clearance record: who and what was inspected, a verdict, and the evidence behind it.
+A Prepublic report is one offline page: a verdict, a map of every finding, and the evidence behind each one. Its light follows the verdict: red when something blocks publication, amber when findings need a decision, green when nothing does.
 
 | Dark theme: review required | On a phone |
 |---|---|
 | ![A repository that needs review, in the dark theme](docs/screenshots/report-dark.png) | ![The report on a phone](docs/screenshots/report-mobile.png) |
 
 - **A verdict you can act on:** *Not ready to publish* (any critical or high finding), *Review before publishing* (medium) or *No blockers detected*. Never "safe".
-- **Exposure ledger:** one mark per finding, by category and severity. Select a mark to open that finding, a category or a severity to filter.
+- **Exposure scope:** every finding is a point in one of six category sectors; the closer to the core, the more severe, and a halo marks values that are also in Git history. Select a point to open it, a sector or a severity to filter.
+- **At a glance:** a readiness ring with one segment per automated check, where the exposure lives (tracked files, history, both, or project setup) and what was scanned.
 - **Findings with everything needed to fix them:** evidence with secrets replaced by solid redaction marks, numbered fix steps, copy-ready commands, exact paths, lines and commits. List and detail side by side on desktop, inline on phones.
 - **Publication checklist:** the automated checks plus the steps no scanner can take for you: rotating exposed credentials, reviewing issues, wikis and CI logs, confirming you have the right to publish.
 - **Coverage and limitations:** what was scanned, what was skipped, and why.
@@ -100,7 +101,7 @@ Exit codes: `0` scan completed, `1` `--fail-on` threshold reached, `2` usage or 
 ```yaml
 - uses: actions/checkout@v4
   with: { fetch-depth: 0 }           # full history, so history checks are meaningful
-- run: npx --yes prepublic@0.1.0 . --no-open --format md --out prepublic.md --fail-on high
+- run: npx --yes prepublic@0.2.0 . --no-open --format md --out prepublic.md --fail-on high
 ```
 
 ### Gitleaks integration
@@ -162,4 +163,4 @@ The example repositories are generated at runtime from a seeded generator ([scri
 
 ## License
 
-[MIT](LICENSE). The report embeds IBM Plex Sans and IBM Plex Mono, licensed under the SIL Open Font License 1.1 ([notice](src/report/fonts/OFL.txt)).
+[MIT](LICENSE). The report embeds the Geist and Geist Mono typefaces, licensed under the SIL Open Font License 1.1 ([notice](src/report/fonts/OFL.txt)), and icons from [Lucide](https://lucide.dev), licensed under ISC ([notice](src/report/ui/LICENSE-lucide.txt)).

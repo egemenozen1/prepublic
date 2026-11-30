@@ -1,6 +1,6 @@
 {
   "name": "prepublic",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Know what you expose before you make a Git repository public: a local, read-only clearance check for secrets, history, personal data, hygiene and licensing, with a sanitized report.",
   "homepage": "https://github.com/egemenozen1/prepublic#readme",
   "repository": {

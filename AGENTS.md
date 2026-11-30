@@ -11,7 +11,7 @@ Local-first, read-only CLI that checks a Git repository before it is made public
 - `src/git.js`: the only place Git is spawned; applies hardening flags and `GIT_OPTIONAL_LOCKS=0`.
 - `src/checks/`: `worktree.js` (tracked files), `history.js` (all local refs), `project.js` (gitignore, docs, license, config).
 - `src/rules/`: detectors (`secrets.js`, `files.js`, `personal.js`). `src/gitleaks.js`: optional Gitleaks run.
-- `src/report/`: `markdown.js`, `html.js` (+ `ui/` template, CSS and vanilla JS; `fonts/` IBM Plex, OFL; CSP by hash). Design: a clearance record, monochrome paper/carbon themes, color only for meaning, redaction marks as the motif.
+- `src/report/`: `markdown.js`, `html.js` (+ `ui/` template, CSS, vanilla JS and `icons.js` from Lucide, ISC; `fonts/` Geist and Geist Mono, OFL; CSP by hash). Design: a layered security console, Night/Frost themes, glass surfaces over light tinted by the verdict, an exposure scope (category sectors × severity rings) as the signature view, severity color reserved for meaning.
 - `scripts/make-examples.mjs`: synthetic repos (fake tokens assembled at runtime). `scripts/screenshots.mjs`: README images.
 
 ## Non-negotiables

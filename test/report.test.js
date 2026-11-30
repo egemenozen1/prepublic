@@ -56,8 +56,9 @@ test('HTML is self-contained with a strict, hash-based CSP', async (t) => {
   assert.doesNotMatch(html, /\sstyle="/, 'inline style attribute would be blocked by the CSP');
   // Fonts are embedded, so the report renders the same offline and never fetches one.
   assert.match(csp, /font-src data:/);
-  assert.equal((style.match(/@font-face\{font-family:"Prepublic (Sans|Mono)";src:url\(data:font\/woff2;base64,/g) || []).length, 3);
-  assert.doesNotMatch(style, /url\((?!data:)/, 'stylesheet references an external resource');
+  assert.equal((style.match(/@font-face\{font-family:"Prepublic (Sans|Mono)";src:url\(data:font\/woff2;base64,/g) || []).length, 2);
+  // Only data URIs and in-document fragment references (#id, or %23id inside a data URI) are allowed.
+  assert.doesNotMatch(style, /url\(\s*(?!["']?(?:data:|#|%23))/, 'stylesheet references an external resource');
   assert.match(html, /<title>Prepublic report<\/title>/);
 });
 

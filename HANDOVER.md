@@ -1,6 +1,6 @@
 # HANDOVER: Prepublic
 
-_Last updated: 2026-11-30 (v0.1.0 released)_
+_Last updated: 2026-11-30 (v0.1.0 released; v0.2.0 redesign prepared on `feat/v0.2-visual`, not pushed)_
 
 ## State
 - Scanner, CLI, optional Gitleaks run, HTML/Markdown/JSON reports, synthetic examples, tests and docs are complete.
@@ -12,7 +12,21 @@ _Last updated: 2026-11-30 (v0.1.0 released)_
 - Commit identity is the GitHub noreply address, set in the repository-local Git config. The pre-rewrite commits remain only in the local reflog (never pushed; keep unless the owner decides otherwise).
 - Windows note: PowerShell blocks `npm.ps1` here, so use `npm.cmd` in the terminal.
 
-## Report design (src/report/ui)
+## v0.2.0 (branch `feat/v0.2-visual`, local only, awaiting visual approval)
+- Report redesign only; scanner, CLI, Gitleaks and sanitization are unchanged. Version 0.2.0 in package.json and src/version.js; CHANGELOG entry written.
+- Not pushed, not merged, not published, release v0.1.0 untouched. After approval: merge to main, push, wait for CI, `npm.cmd publish`, `gh release create v0.2.0`.
+- Verified: 40/40 tests; self-scan exit 0; contrast AA in both themes; 1440 px and 375 px rendering; interactions listed below; no console or CSP errors; package 31 files, about 128 KB, privacy grep clean.
+- Not verified: Safari and Firefox (no `backdrop-filter`/`linear()` testing there); view transitions only where Chromium supports them.
+
+## Report design (src/report/ui), v0.2.0
+- Direction: a layered security console. Night (dark, default unless the system prefers light) and Frost (light) themes; glass surfaces over a field of light tinted by the verdict (red, amber, green); bento overview.
+- Signature view: the exposure scope. Six category sectors, severity rings (closer to the core is more severe), halo for values also in Git history. Points open findings, sectors and severities filter, a readout previews the hovered point.
+- Overview cards: readiness ring (one segment per automated check), where the exposure lives (tracked files, files and history, history only, project setup), scan coverage.
+- Assets, all embedded: Geist and Geist Mono (OFL, fonts/OFL.txt), Lucide icons (ISC, ui/icons.js and ui/LICENSE-lucide.txt). icons.js is prepended to app.js by html.js.
+- Motion is native (Web Animations, CSS `linear()` spring, view transitions): one load sequence (scope sweep, headline weight, count-ups); everything off under reduced motion. Screenshot scripts force reduced motion so captures show final states.
+- Libraries evaluated for motion (Motion, GSAP, React Bits) were not bundled; native APIs covered what the report needs at no weight.
+
+## Report design v0.1.0 (superseded)
 - Direction: a clearance record. The page is a paper sheet (light) or carbon sheet (dark). Color appears only where it carries meaning (severity, check status). The motif is redaction marks: logo, evidence bars, ledger marks.
 - Composition:
   - Field row: repository, revision, inspected scope, engines, issue date.

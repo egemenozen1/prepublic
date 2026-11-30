@@ -1,5 +1,6 @@
 /* Prepublic report UI. Vanilla JS, no network access. Report data is only ever
-   rendered with textContent; innerHTML is used for static icon markup only. */
+   rendered with textContent; innerHTML is used for static icon markup only.
+   LUCIDE (icon markup) is defined by icons.js, which is prepended to this file. */
 (function () {
   'use strict';
 
@@ -9,35 +10,25 @@
   var SEV_LABEL = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Info' };
   var CATS = Object.keys(R.categories);
   var CAT_SHORT = { secrets: 'Secrets', history: 'Git history', files: 'Sensitive files', privacy: 'Personal data', hygiene: 'Hygiene', docs: 'Docs & license' };
+  var CAT_ICON = { secrets: 'key-round', history: 'history', files: 'file-warning', privacy: 'fingerprint', hygiene: 'sparkles', docs: 'scale' }; // prepublic:allow (icon names)
   var STATUS_LABEL = { pass: 'Passed', fail: 'Failed', warn: 'Review', manual: 'Your call', skipped: 'Not run' };
+  var STATUS_ICON = { pass: 'circle-check', fail: 'circle-x', warn: 'circle-alert', manual: 'user-check', skipped: 'circle-dashed' };
+  var reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   /* ---------- icons (static markup) ---------- */
-  var GLYPH = {
-    critical: '<svg class="glyph" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="1.4" fill="currentColor"/></svg>',
-    high: '<svg class="glyph" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M6 .9 11.4 10.8H.6z"/></svg>',
-    medium: '<svg class="glyph" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M6 .6 11.4 6 6 11.4.6 6z"/></svg>',
-    low: '<svg class="glyph" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.3" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  function svgIcon(name) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (LUCIDE[name] || '') + '</svg>';
+  }
+  var GLYPH = { /* severity shapes, so meaning never rests on color alone */
+    critical: '<svg class="glyph" viewBox="0 0 12 12" aria-hidden="true"><rect x="1.2" y="1.2" width="9.6" height="9.6" rx="2.2" fill="currentColor"/></svg>',
+    high: '<svg class="glyph" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M6 1.1c.4 0 .7.2.9.5l4.2 7.6c.4.7-.1 1.6-.9 1.6H1.8c-.8 0-1.3-.9-.9-1.6l4.2-7.6c.2-.3.5-.5.9-.5Z"/></svg>',
+    medium: '<svg class="glyph" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.4" y="2.4" width="7.2" height="7.2" rx="1.6" transform="rotate(45 6 6)" fill="currentColor"/></svg>',
+    low: '<svg class="glyph" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.1" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
     info: '<svg class="glyph" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="2.6" fill="currentColor"/></svg>',
   };
-  var ST = {
-    pass: '<svg class="st" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="currentColor" opacity=".14"/><path d="m5.6 9.2 2.3 2.3 4.6-4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    fail: '<svg class="st" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="currentColor" opacity=".14"/><path d="m6.4 6.4 5.2 5.2m0-5.2-5.2 5.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    warn: '<svg class="st" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="currentColor" opacity=".14"/><path d="M9 5.4v4.4M9 12.6v.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
-    manual: '<svg class="st" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="currentColor" opacity=".14"/><circle cx="9" cy="9" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.8 9C5 6.7 6.8 5.6 9 5.6s4 1.1 5.2 3.4C13 11.3 11.2 12.4 9 12.4S5 11.3 3.8 9Z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
-    skipped: '<svg class="st" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.4 2.4"/><path d="M6.2 9h5.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
-  };
-  var I = {
-    sun: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
-    moon: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.4 10.2A5.8 5.8 0 0 1 5.8 2.6a5.8 5.8 0 1 0 7.6 7.6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
-    check: '<svg class="done" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.9 2.9 6.1-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    checkSm: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.9 2.9 6.1-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    x: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
-    ext: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h-2v7h7v-2M7 2.5h2.5V5M9.3 2.7 5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    stamp: { blocked: '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="currentColor"/></svg>', review: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .6 11.4 6 6 11.4.6 6z" fill="currentColor"/></svg>', clear: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2 6.3 2.6 2.6L10 3.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>' },
-    mark: '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="3.2" height="18" rx=".7" fill="currentColor"/><path d="M8.7 3h6.1a5 5 0 0 1 0 10H8.7z" fill="currentColor"/></svg>',
-  };
 
-  /* ---------- tiny DOM helper ---------- */
+  /* ---------- tiny DOM helpers ---------- */
   function h(tag, attrs) {
     var el = document.createElement(tag);
     if (attrs) for (var k in attrs) {
@@ -57,15 +48,18 @@
     if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
     el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
   }
-  function icon(markup, cls) { return h('span', { class: 'ic' + (cls ? ' ' + cls : ''), html: markup }); }
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function s(tag, attrs) { var el = document.createElementNS(SVGNS, tag); for (var k in attrs) el.setAttribute(k, attrs[k]); for (var i = 2; i < arguments.length; i++) if (arguments[i]) el.appendChild(arguments[i]); return el; }
+  function ic(name, cls) { return h('span', { class: 'ic' + (cls ? ' ' + cls : ''), html: svgIcon(name) }); }
+  function glyph(sev) { return h('span', { class: 'ic c-' + sev, html: GLYPH[sev] }); }
   function $(id) { return document.getElementById(id); }
   var nf = new Intl.NumberFormat();
   function n(x) { return nf.format(x || 0); }
-  function plural(x, one, many) { return n(x) + ' ' + (x === 1 ? one : (many || one + 's')); }
-  function bytes(b) { b = b || 0; return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : b + ' B'; }
+  function plural(x, one, many) { return n(x) + ' ' + (x === 1 ? one : (many || one + 's')); }
+  function bytes(b) { b = b || 0; return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : b + ' B'; }
   function rich(text) { return String(text).split('`').map(function (p, i) { return i % 2 ? h('code', { text: p, translate: 'no' }) : p; }); }
   function locText(l) { return l.path + (l.line ? ':' + l.line : ''); }
-  var reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('[data-icon]').forEach(function (el) { el.classList.add('ic'); el.innerHTML = svgIcon(el.getAttribute('data-icon')); });
 
   /* ---------- local-only preferences ---------- */
   function load(key, fallback) { try { var v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; } }
@@ -74,18 +68,38 @@
   var reviewed = load(reviewKey, {}) || {};
 
   /* ---------- theme: follows the system unless the reader chooses ---------- */
+  var root = document.documentElement;
   var themeBtn = $('theme');
   function applyTheme(t) {
-    document.documentElement.setAttribute('data-theme', t);
+    root.setAttribute('data-theme', t);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', t === 'dark' ? '#0e0f11' : '#edefea');
-    themeBtn.innerHTML = t === 'dark' ? I.sun : I.moon;
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#07090d' : '#edf0f5');
+    themeBtn.innerHTML = svgIcon(t === 'dark' ? 'sun' : 'moon');
     themeBtn.setAttribute('aria-label', t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
     themeBtn.title = themeBtn.getAttribute('aria-label');
   }
-  var theme = load('prepublic:theme', null) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  var theme = load('prepublic:theme', null) || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   applyTheme(theme);
-  themeBtn.addEventListener('click', function () { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(theme); save('prepublic:theme', theme); });
+  themeBtn.addEventListener('click', function () {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    transition(function () { applyTheme(theme); });
+    save('prepublic:theme', theme);
+  });
+  root.classList.add('v-' + R.verdict.level);
+
+  /* View transitions where the browser has them; a plain update otherwise. */
+  function transition(fn) {
+    if (!reduceMotion && document.startViewTransition) {
+      try {
+        var vt = document.startViewTransition(fn);
+        var quiet = function () { /* a skipped transition is harmless */ };
+        if (vt.ready) vt.ready.catch(quiet);
+        if (vt.finished) vt.finished.catch(quiet);
+        return;
+      } catch (e) { /* fall through */ }
+    }
+    fn();
+  }
 
   /* ---------- state (mirrored in the URL hash, so views can be linked) ---------- */
   var state = { tab: 'findings', sev: null, cat: null, q: '', hide: false, ids: null, idsLabel: '', sel: null };
@@ -110,108 +124,228 @@
   }
 
   var wide = matchMedia('(min-width: 1101px)');
+  var autoChecks = R.checklist.filter(function (c) { return c.status !== 'manual'; });
+  var manualChecks = R.checklist.filter(function (c) { return c.status === 'manual'; });
 
-  /* ---------- the record ---------- */
+  /* ---------- header ---------- */
   function renderHeader() {
     var crumb = $('crumb');
     crumb.append(h('b', { text: R.repo.name, translate: 'no' }));
-    if (R.repo.head) crumb.append(h('span', { text: (R.repo.branch ? R.repo.branch + ' @ ' : '') + R.repo.head, translate: 'no' }));
+    if (R.repo.head) crumb.append(h('span', { translate: 'no' }, ic('git-branch'), (R.repo.branch ? R.repo.branch + ' @ ' : '') + R.repo.head));
     document.title = R.verdict.label + ': ' + R.repo.name + ' (Prepublic)';
+    $('export-ic').replaceWith(ic('download'));
   }
 
-  function renderFields() {
+  /* ---------- verdict ---------- */
+  function renderVerdict() {
+    var v = R.verdict;
+    var status = { blocked: ['Not cleared', 'shield-alert'], review: ['Review required', 'shield-question-mark'], clear: ['No blockers found', 'shield-check'] }[v.level];
+    var lede, cta = [];
+    if (v.level === 'blocked') {
+      lede = [h('b', { text: plural(v.blockers, 'issue') }), v.blockers === 1 ? ' blocks' : ' block', ' publication',
+        v.toReview ? [' and ', h('b', { text: n(v.toReview) }), ' more ', v.toReview === 1 ? 'needs' : 'need', ' a decision.'] : '.',
+        ' Fix them before this repository goes public.'];
+      cta.push(h('button', { type: 'button', class: 'btn primary', onclick: function () { showIds(idsWhere(function (f) { return f.severity === 'critical' || f.severity === 'high'; }), 'Blockers'); } },
+        ic('shield-alert'), 'Review ' + plural(v.blockers, 'blocker')));
+    } else if (v.level === 'review') {
+      lede = ['Nothing blocks publication, but ', h('b', { text: plural(v.toReview, 'finding') }), v.toReview === 1 ? ' needs' : ' need', ' a decision first.'];
+      cta.push(h('button', { type: 'button', class: 'btn primary', onclick: function () { setFilter('medium', null); focusMain(); } }, ic('circle-alert'), 'Review ' + plural(v.toReview, 'finding')));
+    } else {
+      lede = ['Nothing in the tracked files or the Git history blocks publication. Finish the manual steps in the checklist, then publish.'];
+    }
+    cta.push(h('button', { type: 'button', class: 'btn', onclick: function () { setTab('checklist'); writeHash(); focusMain(); } }, ic('list-checks'), 'Open the checklist'));
+
     var w = R.coverage.worktree, hi = R.coverage.history, gl = R.coverage.gitleaks || {};
     var d = new Date(R.generatedAt);
     var when = isNaN(d) ? R.generatedAt : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(d);
-    var fields = [
-      ['Repository', R.repo.name],
+    var specs = [
       ['Revision', R.repo.head ? (R.repo.branch ? R.repo.branch + ' @ ' : '') + R.repo.head : 'No commits yet'],
       ['Inspected', plural(w.files, 'file') + (hi.enabled ? ', ' + plural(hi.commitsScanned, 'commit') : '')],
       ['Engines', gl.ran ? 'Built-in + Gitleaks ' + gl.version : 'Built-in rules'],
       ['Issued', when],
     ];
-    var dl = $('fields');
-    fields.forEach(function (f) { dl.append(h('div', null, h('dt', { text: f[0] }), h('dd', { text: f[1], title: f[1], translate: 'no' }))); });
-  }
-
-  function renderVerdict() {
-    var v = R.verdict;
-    var stamp = { blocked: ['Not cleared', 's-critical'], review: ['Review required', 's-medium'], clear: ['No blockers found', 's-pass'] }[v.level];
-    var lede;
-    if (v.level === 'blocked') {
-      lede = [h('b', { text: plural(v.blockers, 'issue') }), v.blockers === 1 ? ' blocks' : ' block', ' publication',
-        v.toReview ? [' and ', h('b', { text: n(v.toReview) }), ' more ', v.toReview === 1 ? 'needs' : 'need', ' a decision.'] : '.',
-        ' Fix them before this repository goes public.'];
-    } else if (v.level === 'review') {
-      lede = ['Nothing blocks publication, but ', h('b', { text: plural(v.toReview, 'finding') }), v.toReview === 1 ? ' needs' : ' need', ' a decision first.'];
-    } else {
-      lede = ['Nothing in the tracked files or the Git history blocks publication. Finish the manual steps in the checklist, then publish.'];
-    }
+    var title = h('h1', { id: 'verdict-title', text: v.label });
     $('verdict').append(
-      h('p', { class: 'stamp ' + stamp[1] }, icon(I.stamp[v.level]), stamp[0].toUpperCase()),
-      h('h1', { id: 'verdict-title', text: v.label }),
-      h('p', { class: 'lede' }, lede));
+      h('p', { class: 'status' }, ic(status[1]), status[0]),
+      title,
+      h('p', { class: 'lede' }, lede),
+      h('div', { class: 'cta' }, cta),
+      h('dl', { class: 'specs' }, specs.map(function (f) { return h('div', null, h('dt', { text: f[0] }), h('dd', { text: f[1], title: f[1], translate: 'no' })); })));
+    if (!reduceMotion && title.animate) title.animate([{ fontWeight: 340, letterSpacing: '-0.02em' }, { fontWeight: 680, letterSpacing: '-0.045em' }], { duration: 1100, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
+  function idsWhere(pred) { return R.findings.filter(pred).map(function (f) { return f.id; }); }
+  function showIds(ids, label) {
+    state.ids = ids; state.idsLabel = label; state.sev = null; state.cat = null; state.sel = null;
+    setTab('findings'); update(); focusMain();
+  }
+  function focusMain() { var m = $('main'); m.focus({ preventScroll: true }); m.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); }
 
-  function renderGauge() {
-    var auto = R.checklist.filter(function (c) { return c.status !== 'manual'; });
-    var manual = R.checklist.length - auto.length;
+  /* ---------- stat cards ---------- */
+  function countUp(el, to) {
+    el.textContent = n(to);
+    if (reduceMotion || !to) return;
+    var t0 = performance.now(), dur = 900;
+    (function tick(t) {
+      var p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = n(Math.round(to * e));
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+  function renderStats() {
+    /* readiness: one ring segment per automated check */
     var counts = { pass: 0, warn: 0, fail: 0, skipped: 0 };
-    auto.forEach(function (c) { counts[c.status]++; });
+    autoChecks.forEach(function (c) { counts[c.status]++; });
     var order = ['pass', 'warn', 'fail', 'skipped'];
-    var sorted = auto.slice().sort(function (a, b) { return order.indexOf(a.status) - order.indexOf(b.status); });
-    $('gauge').append(
-      h('div', { class: 'gauge-top' },
-        h('b', null, String(counts.pass), h('small', { text: ' of ' + auto.length + ' checks pass' })),
-        h('span', { text: manual ? plural(manual, 'manual step') + ' left' : '' })),
-      h('div', { class: 'segments', role: 'img', 'aria-label': counts.pass + ' of ' + auto.length + ' automated checks passed' },
-        sorted.map(function (c) { return h('i', { class: 's-' + c.status, title: c.label + ': ' + STATUS_LABEL[c.status] }); })),
-      h('div', { class: 'gauge-legend' }, order.filter(function (s) { return counts[s]; }).map(function (s) {
-        return h('span', { class: 's-' + s }, h('i', { 'aria-hidden': 'true' }), h('em', { text: STATUS_LABEL[s] + ' ' + counts[s] }));
-      })),
-      h('p', { class: 'gauge-score', text: 'Readiness score ' + R.score + ' of 100' }));
+    var sorted = autoChecks.slice().sort(function (a, b) { return order.indexOf(a.status) - order.indexOf(b.status); });
+    var R0 = 40, C = 2 * Math.PI * R0, gap = autoChecks.length > 1 ? 7 : 0, segLen = autoChecks.length ? C / autoChecks.length : C;
+    var ring = s('svg', { class: 'ring', viewBox: '0 0 100 100', role: 'img', 'aria-label': counts.pass + ' of ' + autoChecks.length + ' automated checks passed. Readiness score ' + R.score + ' of 100.' },
+      s('circle', { class: 'track', cx: 50, cy: 50, r: R0 }));
+    sorted.forEach(function (c, i) {
+      var seg = s('circle', { class: 'seg s-' + c.status, cx: 50, cy: 50, r: R0, 'stroke-dasharray': Math.max(segLen - gap, 1.5) + ' ' + (C - Math.max(segLen - gap, 1.5)), 'stroke-dashoffset': -(i * segLen) + C / 4 });
+      seg.appendChild(s('title', {})).textContent = c.label + ': ' + STATUS_LABEL[c.status];
+      ring.appendChild(seg);
+    });
+    var num = s('text', { class: 'num', x: 50, y: 52, 'text-anchor': 'middle' }); num.textContent = String(R.score);
+    var sub = s('text', { class: 'sub', x: 50, y: 66, 'text-anchor': 'middle' }); sub.textContent = 'of 100';
+    ring.append(num, sub);
+    var passEl = h('b');
+    $('stat-checks').append(
+      h('div', { class: 'stat-top' }, h('h2', null, ic('list-checks'), 'Readiness'), h('span', null, passEl, ' of ' + autoChecks.length + ' pass')),
+      h('div', { class: 'ring-wrap' }, ring,
+        h('div', { class: 'ring-facts' },
+          order.filter(function (k) { return counts[k]; }).map(function (k) { return h('span', { class: 'dotkey s-' + k }, h('i'), h('em', { text: STATUS_LABEL[k] }), h('b', { text: String(counts[k]) })); }),
+          manualChecks.length ? h('span', { class: 'dotkey s-manual' }, h('i'), h('em', { text: 'Manual' }), h('b', { text: String(manualChecks.length) })) : null)));
+    countUp(passEl, counts.pass);
+
+    /* where the exposure lives: tracked files, history, both, or the project itself */
+    var buckets = { files: 0, both: 0, hist: 0, proj: 0 };
+    R.findings.forEach(function (f) {
+      if (f.category === 'history') buckets.hist++;
+      else if (f.inHistory) buckets.both++;
+      else if (f.locations.length) buckets.files++;
+      else buckets.proj++;
+    });
+    var keys = [['files', 'In tracked files'], ['both', 'Files and history'], ['hist', 'History only'], ['proj', 'Project setup']];
+    var bar = h('div', { class: 'where-bar', role: 'img', 'aria-label': keys.map(function (k) { return k[1] + ': ' + buckets[k[0]]; }).join(', ') });
+    keys.forEach(function (k) { if (!buckets[k[0]]) return; var i = h('i', { class: 'w-' + k[0] }); i.style.flexGrow = String(buckets[k[0]]); bar.append(i); });
+    if (!R.findings.length) { var none = h('i', { class: 'w-files' }); none.style.flexGrow = '1'; none.style.opacity = '.25'; bar.append(none); }
+    $('stat-sev').append(
+      h('div', { class: 'stat-top' }, h('h2', null, ic('layers'), 'Where it lives'), h('span', { text: plural(R.findings.length, 'finding') })),
+      bar,
+      h('div', { class: 'where-key' }, keys.map(function (k) { return h('span', null, h('em', null, h('i', { class: 'w-' + k[0] }), k[1]), h('b', { text: String(buckets[k[0]]) })); })));
+    if (!reduceMotion && bar.animate) bar.animate([{ transform: 'scaleX(.2)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
+
+    /* coverage */
+    var w = R.coverage.worktree, hi = R.coverage.history, gl = R.coverage.gitleaks || {};
+    var cells = [[w.files, 'files'], [hi.enabled ? hi.commitsScanned : 0, 'commits'], [hi.enabled ? hi.refs : 0, hi.refs === 1 ? 'ref' : 'refs']];
+    var grid = h('div', { class: 'cov-grid' });
+    cells.forEach(function (c) { var b = h('b'); grid.append(h('div', null, b, h('span', { text: c[1] }))); countUp(b, c[0]); });
+    $('stat-cov').append(
+      h('div', { class: 'stat-top' }, h('h2', null, ic('scan-search'), 'Scanned'), h('span', { text: (R.durationMs / 1000).toFixed(1) + ' s' })),
+      grid,
+      h('p', { class: 'cov-note' }, ic('check'), 'Read-only and offline' + (gl.ran ? ', Gitleaks ' + gl.version : gl.mode === 'off' ? ', Gitleaks off' : '')));
   }
 
-  /* ---------- exposure ledger: one mark per finding ---------- */
-  var ledgerEl = $('ledger');
+  /* ---------- exposure scope: category sectors, severity rings ---------- */
+  var RING = { critical: 54, high: 86, medium: 115, low: 141, info: 163 };
+  var nodes = {}, sectors = {}, catBtns = {};
+  var scopeEl = $('scope');
+  function polar(r, deg) { var a = deg * Math.PI / 180; return [200 + r * Math.cos(a), 200 + r * Math.sin(a)]; }
+  function arcPath(r0, r1, a0, a1) {
+    var p0 = polar(r1, a0), p1 = polar(r1, a1), p2 = polar(r0, a1), p3 = polar(r0, a0);
+    return 'M' + p0 + 'A' + r1 + ' ' + r1 + ' 0 0 1 ' + p1 + 'L' + p2 + 'A' + r0 + ' ' + r0 + ' 0 0 0 ' + p3 + 'Z';
+  }
+  function renderScope() {
+    var svg = s('svg', { class: 'grid', viewBox: '0 0 400 400', 'aria-hidden': 'true' },
+      s('defs', {}, s('radialGradient', { id: 'core-g' }, s('stop', { offset: '0', class: 'hs0' }), s('stop', { offset: '1', class: 'hs1' }))));
+    CATS.forEach(function (cat, i) {
+      var mid = -90 + i * 60;
+      sectors[cat] = s('path', { class: 'sector', d: arcPath(30, 178, mid - 30, mid + 30) });
+      svg.appendChild(sectors[cat]);
+    });
+    svg.appendChild(s('circle', { class: 'halo', cx: 200, cy: 200, r: 74 }));
+    [70, 100, 128, 152, 176].forEach(function (r, i) { svg.appendChild(s('circle', { class: 'ring-l' + (i === 0 ? ' r0' : ''), cx: 200, cy: 200, r: r })); });
+    CATS.forEach(function (cat, i) { var a = -120 + i * 60, p0 = polar(30, a), p1 = polar(176, a); svg.appendChild(s('line', { class: 'spoke', x1: p0[0], y1: p0[1], x2: p1[0], y2: p1[1] })); });
+    svg.appendChild(s('circle', { class: 'core', cx: 200, cy: 200, r: 22 }));
+    svg.appendChild(s('circle', { class: 'core-dot', cx: 200, cy: 200, r: 5 }));
+    scopeEl.append(svg, h('div', { class: 'sweep' }));
+
+    CATS.forEach(function (cat, i) {
+      var mid = -90 + i * 60;
+      var items = R.findings.filter(function (f) { return f.category === cat; });
+      SEV.forEach(function (sev) {
+        var ring = items.filter(function (f) { return f.severity === sev; });
+        var step = Math.min(50 / Math.max(ring.length, 1), 13);
+        ring.forEach(function (f, j) {
+          var a = mid + (j - (ring.length - 1) / 2) * step;
+          var r = RING[sev] + (ring.length > 3 ? (j % 2 ? 6 : -6) : 0);
+          var p = polar(r, a);
+          var b = h('button', { type: 'button', class: 'node c-' + f.severity + (f.inHistory || f.category === 'history' ? ' hist' : ''), 'data-id': f.id,
+            'aria-label': SEV_LABEL[f.severity] + ': ' + f.title + (f.locations.length ? ', ' + locText(f.locations[0]) : ''),
+            onclick: function () { openFinding(f.id); },
+            onpointerenter: function () { readout(f); }, onfocus: function () { readout(f); },
+            onpointerleave: function () { readout(null); }, onblur: function () { readout(null); } });
+          b.style.left = (p[0] / 4) + '%';
+          b.style.top = (p[1] / 4) + '%';
+          b.dataset.a = String(((a + 90) % 360 + 360) % 360);
+          nodes[f.id] = b;
+          scopeEl.append(b);
+        });
+      });
+      var lp = polar(190, mid);
+      var btn = h('button', { type: 'button', class: 'cat' + (items.length ? '' : ' clear'), 'aria-pressed': 'false', title: R.categories[cat].blurb,
+        'aria-label': R.categories[cat].label + ': ' + plural(items.length, 'finding') + '. Filter by this category.',
+        onclick: function () { setFilter(state.sev, state.cat === cat ? null : cat); } },
+        ic(items.length ? CAT_ICON[cat] : 'check'), CAT_SHORT[cat], h('b', { text: String(items.length) }));
+      btn.style.left = (Math.min(Math.max(lp[0], 62), 338) / 4) + '%';
+      btn.style.top = (lp[1] / 4) + '%';
+      catBtns[cat] = btn;
+      scopeEl.append(btn);
+    });
+    var card = scopeEl.parentElement;
+    card.append(h('div', { class: 'readout', id: 'readout', 'aria-hidden': 'true' }));
+    readout(null);
+    if (!R.findings.length) $('scope-hint').textContent = 'Every sector came back clear.';
+  }
+  function readout(f) {
+    var el = $('readout');
+    if (!el) return;
+    el.textContent = '';
+    if (!f) { el.append(R.findings.length ? 'Point at a finding to preview it, select it to open.' : 'No findings in any sector.'); return; }
+    el.append(h('span', { class: 'sev-dot c-' + f.severity }), h('b', { text: f.title }), f.locations.length ? h('code', { text: locText(f.locations[0]), translate: 'no' }) : null);
+  }
+  function introScope() {
+    var list = Object.keys(nodes).map(function (k) { return nodes[k]; });
+    if (reduceMotion || !list.length) return;
+    scopeEl.classList.add('sweeping');
+    list.forEach(function (b) { b.style.animationDelay = (120 + Number(b.dataset.a) / 360 * 1450) + 'ms'; b.classList.add('pop'); });
+    setTimeout(function () { scopeEl.classList.remove('sweeping'); list.forEach(function (b) { b.classList.remove('pop'); b.style.animationDelay = ''; }); }, 2600);
+  }
+  function syncScope(shown) {
+    var visible = {};
+    shown.forEach(function (f) { visible[f.id] = 1; });
+    var filtered = shown.length !== R.findings.length;
+    Object.keys(nodes).forEach(function (id) {
+      var b = nodes[id];
+      b.classList.toggle('dim', filtered && !visible[id]);
+      b.classList.toggle('reviewed', !!reviewed[id]);
+      b.setAttribute('aria-current', state.sel === id ? 'true' : 'false');
+    });
+    CATS.forEach(function (cat) {
+      catBtns[cat].setAttribute('aria-pressed', state.cat === cat ? 'true' : 'false');
+      sectors[cat].classList.toggle('on', state.cat === cat);
+    });
+  }
+
   function renderLegend() {
     var box = $('legend');
     box.textContent = '';
-    SEV.forEach(function (s) {
-      var c = R.counts[s];
-      box.append(h('button', { type: 'button', class: 'sevbtn' + (c ? '' : ' zero'), 'aria-pressed': state.sev === s ? 'true' : 'false', disabled: c ? null : true,
-        onclick: function () { setFilter(state.sev === s ? null : s, state.cat); } },
-        h('span', { class: 's-' + s, html: GLYPH[s] }), SEV_LABEL[s], h('b', { text: String(c) })));
+    SEV.forEach(function (sev) {
+      var c = R.counts[sev];
+      box.append(h('button', { type: 'button', class: 'sevbtn c-' + sev, 'aria-pressed': state.sev === sev ? 'true' : 'false', disabled: c ? null : true,
+        onclick: function () { setFilter(state.sev === sev ? null : sev, state.cat); } },
+        h('span', { class: 'ic', html: GLYPH[sev] }), SEV_LABEL[sev], h('b', { text: String(c) })));
     });
-  }
-  function renderLedger() {
-    ledgerEl.textContent = '';
-    if (!R.findings.length) $('ledger-hint').textContent = 'All six categories were checked and came back clear.';
-    CATS.forEach(function (cat) {
-      var items = R.findings.filter(function (f) { return f.category === cat; });
-      var label = CAT_SHORT[cat] || R.categories[cat].label;
-      var marks = h('div', { class: 'marks' });
-      if (!items.length) marks.append(h('span', { class: 'clear' }, icon(I.checkSm), 'Clear'));
-      items.forEach(function (f) {
-        marks.append(h('button', { type: 'button', class: 'mk c-' + f.severity + (reviewed[f.id] ? ' reviewed' : ''), 'data-id': f.id,
-          'aria-current': state.sel === f.id ? 'true' : 'false', 'aria-label': SEV_LABEL[f.severity] + ': ' + f.title, title: SEV_LABEL[f.severity] + ' · ' + f.title,
-          onclick: function () { openFinding(f.id); } }));
-      });
-      ledgerEl.append(h('div', { class: 'lrow', role: 'listitem' },
-        h('button', { type: 'button', class: 'lcat', 'aria-pressed': state.cat === cat ? 'true' : 'false', title: R.categories[cat].blurb,
-          onclick: function () { setFilter(state.sev, state.cat === cat ? null : cat); } }, h('span', { text: label })),
-        marks,
-        h('span', { class: 'lcount', 'aria-label': plural(items.length, 'finding'), text: String(items.length) })));
-    });
-  }
-  function introLedger() {
-    if (reduceMotion) return;
-    var marks = ledgerEl.querySelectorAll('.mk');
-    if (!marks.length) return;
-    ledgerEl.classList.add('intro');
-    marks.forEach(function (m, i) { m.style.transitionDelay = Math.min(i * 22, 600) + 'ms'; });
-    requestAnimationFrame(function () { requestAnimationFrame(function () { ledgerEl.classList.remove('intro'); }); });
-    setTimeout(function () { marks.forEach(function (m) { m.style.transitionDelay = ''; }); }, 1100);
   }
   function setFilter(sev, cat) {
     state.sev = sev; state.cat = cat; state.ids = null; state.idsLabel = '';
@@ -224,7 +358,7 @@
     if (f && !matches(f)) { state.sev = null; state.cat = null; state.q = ''; state.hide = false; $('q').value = ''; $('hide-reviewed').checked = false; }
     state.sel = id;
     setTab('findings');
-    update();
+    update(true);
     var row = document.querySelector('#list .row[data-id="' + id + '"]');
     if (row) {
       row.focus({ preventScroll: true });
@@ -233,20 +367,25 @@
   }
 
   /* ---------- tabs ---------- */
-  var TABS = [['findings', 'Findings', String(R.findings.length)], ['checklist', 'Checklist', null], ['coverage', 'Coverage', null]];
+  var TABS = [['findings', 'Findings', 'layers', String(R.findings.length)], ['checklist', 'Checklist', 'list-checks', autoChecks.filter(function (c) { return c.status === 'pass'; }).length + '/' + autoChecks.length], ['coverage', 'Coverage', 'scan-search', null]];
+  var ink = $('tab-ink');
   function renderTabs() {
-    var auto = R.checklist.filter(function (c) { return c.status !== 'manual'; });
-    TABS[1][2] = auto.filter(function (c) { return c.status === 'pass'; }).length + '/' + auto.length;
     var tl = $('tabs');
     TABS.forEach(function (t, i) {
       tl.append(h('button', { type: 'button', role: 'tab', id: 'tab-' + t[0], class: 'tab', 'aria-controls': 'panel-' + t[0], 'aria-selected': state.tab === t[0] ? 'true' : 'false', tabindex: state.tab === t[0] ? '0' : '-1',
-        onclick: function () { setTab(t[0]); writeHash(); },
+        onclick: function () { if (state.tab !== t[0]) transition(function () { setTab(t[0]); }); writeHash(); },
         onkeydown: function (e) {
           if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
           var next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length][0];
           setTab(next); writeHash(); $('tab-' + next).focus();
-        } }, t[1], t[2] != null ? h('span', { text: t[2] }) : null));
+        } }, ic(t[2]), t[1], t[3] != null ? h('span', { class: 'n', text: t[3] }) : null));
     });
+  }
+  function moveInk() {
+    var b = $('tab-' + state.tab);
+    if (!b || !b.offsetWidth) return;
+    ink.style.width = b.offsetWidth + 'px';
+    ink.style.transform = 'translateX(' + b.offsetLeft + 'px)';
   }
   function setTab(name) {
     state.tab = name;
@@ -257,6 +396,7 @@
       b.tabIndex = on ? 0 : -1;
       $('panel-' + t[0]).hidden = !on;
     });
+    moveInk();
   }
 
   /* ---------- findings ---------- */
@@ -277,7 +417,7 @@
     var box = $('filters');
     box.textContent = '';
     var chips = [];
-    function chip(label, clear) { chips.push(h('button', { type: 'button', class: 'chip', 'aria-label': 'Remove filter: ' + label, onclick: function () { clear(); update(); } }, label, icon(I.x))); }
+    function chip(label, clear) { chips.push(h('button', { type: 'button', class: 'chip', 'aria-label': 'Remove filter: ' + label, onclick: function () { clear(); update(); } }, label, ic('x'))); }
     if (state.ids) chip(state.idsLabel, function () { state.ids = null; state.idsLabel = ''; });
     if (state.sev) chip(SEV_LABEL[state.sev], function () { state.sev = null; });
     if (state.cat) chip(CAT_SHORT[state.cat] || state.cat, function () { state.cat = null; });
@@ -299,10 +439,10 @@
     list.textContent = '';
     if (!shown.length) {
       list.append(R.findings.length
-        ? h('div', { class: 'empty filtered' }, h('h3', { text: 'No findings match these filters' }), h('p', { text: 'Remove a filter or clear them all to see every finding.' }), h('button', { type: 'button', class: 'btn', onclick: clearAll }, 'Clear filters'))
-        : h('div', { class: 'empty' }, h('h3', { text: 'Nothing to fix' }),
-          h('p', { text: 'Prepublic checked every tracked file and the full local history and found nothing to flag. ' + (function () { var m = R.checklist.filter(function (c) { return c.status === 'manual'; }).length; return m ? plural(m, 'manual step') + (m === 1 ? ' is' : ' are') + ' still yours to confirm before you publish.' : 'Review the coverage notes before you publish.'; })() }),
-          h('button', { type: 'button', class: 'btn', onclick: function () { setTab('checklist'); writeHash(); } }, 'Open the checklist')));
+        ? h('div', { class: 'empty filtered' }, ic('file-search'), h('h3', { text: 'No findings match these filters' }), h('p', { text: 'Remove a filter or clear them all to see every finding.' }), h('button', { type: 'button', class: 'btn', onclick: clearAll }, 'Clear filters'))
+        : h('div', { class: 'empty' }, ic('shield-check'), h('h3', { text: 'Nothing to fix' }),
+          h('p', { text: 'Prepublic checked every tracked file and the full local history and found nothing to flag. ' + (manualChecks.length ? plural(manualChecks.length, 'manual step') + (manualChecks.length === 1 ? ' is' : ' are') + ' still yours to confirm before you publish.' : 'Review the coverage notes before you publish.') }),
+          h('button', { type: 'button', class: 'btn', onclick: function () { setTab('checklist'); writeHash(); } }, ic('list-checks'), 'Open the checklist')));
       return;
     }
     CATS.forEach(function (cat) {
@@ -310,7 +450,7 @@
       if (!items.length) return;
       var ul = h('ul', { class: 'rows' });
       items.forEach(function (f) { ul.append(renderRow(f)); });
-      list.append(h('section', { class: 'group', 'aria-label': R.categories[cat].label }, h('h3', null, R.categories[cat].label, h('span', { text: String(items.length) })), ul));
+      list.append(h('section', { class: 'group', 'aria-label': R.categories[cat].label }, h('h3', null, ic(CAT_ICON[cat]), R.categories[cat].label, h('b', { text: String(items.length) })), ul));
     });
   }
 
@@ -318,16 +458,16 @@
     var where = f.locations.length ? locText(f.locations[0]) + (f.totalLocations > 1 ? '  +' + (f.totalLocations - 1) : '') : R.categories[f.category].label;
     var selected = state.sel === f.id;
     var flags = [];
-    if (f.inHistory) flags.push(h('span', { class: 'flag hot', text: 'In history' }));
-    if (f.confirmedBy) flags.push(h('span', { class: 'flag ok', text: 'Gitleaks agrees' }));
+    if (f.inHistory) flags.push(h('span', { class: 'flag hot' }, ic('history'), 'In history'));
+    if (f.confirmedBy) flags.push(h('span', { class: 'flag ok' }, ic('check'), 'Gitleaks agrees'));
     if (f.source === 'gitleaks') flags.push(h('span', { class: 'flag', text: 'Gitleaks' }));
     var btn = h('button', { type: 'button', class: 'row c-' + f.severity + (reviewed[f.id] ? ' is-reviewed' : ''), 'data-id': f.id,
       'aria-current': selected ? 'true' : 'false', 'aria-expanded': wide.matches ? null : (selected ? 'true' : 'false'),
       onclick: function () { select(state.sel === f.id && !wide.matches ? null : f.id, true); },
       onkeydown: rowKeys },
-      h('span', { class: 's-' + f.severity, title: SEV_LABEL[f.severity], html: GLYPH[f.severity] }),
+      h('span', { class: 'sev-pill c-' + f.severity, title: SEV_LABEL[f.severity], html: GLYPH[f.severity] }),
       h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: f.title }), h('span', { class: 'row-where', text: where, translate: 'no' }), h('span', { class: 'sr-only', text: ', ' + SEV_LABEL[f.severity] + (reviewed[f.id] ? ', reviewed' : '') })),
-      h('span', { class: 'row-side' }, flags, reviewed[f.id] ? icon(I.check) : null));
+      h('span', { class: 'row-side' }, flags, reviewed[f.id] ? ic('circle-check', 'done') : null));
     var li = h('li', null, btn);
     if (selected && !wide.matches) li.append(h('div', { class: 'inline-detail' }, renderDetail(f)));
     return li;
@@ -348,16 +488,14 @@
   function select(id, fromClick) {
     state.sel = id;
     writeHash();
-    renderList(R.findings.filter(matches));
+    var shown = R.findings.filter(matches);
+    renderList(shown);
     renderSide(true);
-    markCurrent();
+    syncScope(shown);
     if (fromClick && id) {
       var row = document.querySelector('#list .row[data-id="' + id + '"]');
       if (row) row.focus({ preventScroll: true });
     }
-  }
-  function markCurrent() {
-    ledgerEl.querySelectorAll('.mk').forEach(function (m) { m.setAttribute('aria-current', m.getAttribute('data-id') === state.sel ? 'true' : 'false'); });
   }
 
   function renderSide(animate) {
@@ -378,30 +516,35 @@
     var d = h('article', { class: 'd c-' + f.severity, 'aria-labelledby': 'dt-' + f.id });
     d.append(h('header', null,
       h('div', { class: 'd-meta' },
-        h('span', { class: 'sev' }, icon(GLYPH[f.severity]), SEV_LABEL[f.severity]),
-        h('span', { text: cat.label }),
-        f.confidence !== 'high' ? h('span', { text: f.confidence === 'medium' ? 'Medium confidence' : 'Low confidence' }) : null,
-        f.inHistory ? h('span', { class: 's-critical', text: 'Also in Git history' }) : null,
-        f.confirmedBy ? h('span', { class: 's-pass', text: 'Confirmed by Gitleaks' }) : null),
+        h('span', { class: 'badge sev c-' + f.severity }, h('span', { class: 'ic', html: GLYPH[f.severity] }), SEV_LABEL[f.severity]),
+        h('span', { class: 'badge' }, ic(CAT_ICON[f.category]), cat.label),
+        f.confidence !== 'high' ? h('span', { class: 'badge', text: f.confidence === 'medium' ? 'Medium confidence' : 'Low confidence' }) : null,
+        f.inHistory ? h('span', { class: 'badge hot' }, ic('history'), 'Also in Git history') : null,
+        f.confirmedBy ? h('span', { class: 'badge ok' }, ic('check'), 'Confirmed by Gitleaks') : null),
       h('h2', { id: 'dt-' + f.id, text: f.title }),
       h('p', { class: 'd-summary', text: f.summary })));
 
     if (f.evidence.length) {
-      d.append(h('section', null, h('h3', { text: 'Evidence' }),
-        h('pre', { class: 'evidence', translate: 'no' }, f.evidence.map(function (e, i) { return [evidence(e), i < f.evidence.length - 1 ? '\n' : '']; }))));
+      d.append(h('section', null, h('h3', null, ic('eye-off'), 'Evidence'),
+        h('div', { class: 'term' },
+          h('div', { class: 'term-bar' }, h('span', { class: 'dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span', { text: f.locations.length ? locText(f.locations[0]) : 'evidence', translate: 'no' }), h('span', { class: 'r', text: 'values redacted' })),
+          h('pre', { class: 'evidence', translate: 'no' }, f.evidence.map(function (e, i) { return [evidence(e), i < f.evidence.length - 1 ? '\n' : '']; })))));
     }
-    if (f.actions.length) d.append(h('section', null, h('h3', { text: 'How to fix it' }), h('ol', null, f.actions.map(function (a) { return h('li', null, h('span', null, rich(a))); }))));
+    if (f.actions.length) d.append(h('section', null, h('h3', null, ic('shield-check'), 'How to fix it'), h('ol', { class: 'steps' }, f.actions.map(function (a) { return h('li', null, h('span', null, rich(a))); }))));
     if (f.commands.length) {
       var cmd = f.commands.join('\n');
-      d.append(h('section', null, h('h3', { text: f.commands.length > 1 ? 'Commands' : 'Command' }),
-        h('pre', { class: 'cmd', translate: 'no' }, h('code', { text: cmd }), h('button', { type: 'button', class: 'btn', onclick: function () { copy(cmd); } }, 'Copy'))));
+      d.append(h('section', null, h('h3', null, ic('terminal'), f.commands.length > 1 ? 'Commands' : 'Command'),
+        h('div', { class: 'term cmd' },
+          h('div', { class: 'term-bar' }, h('span', { class: 'dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('span', { text: 'shell' })),
+          h('pre', { translate: 'no' }, f.commands.map(function (c, i) { return [h('span', { class: 'prompt', text: '$ ' }), c, i < f.commands.length - 1 ? '\n' : '']; })),
+          h('button', { type: 'button', class: 'btn', onclick: function () { copy(cmd); } }, ic('copy'), 'Copy'))));
     }
     if (f.locations.length) {
       var hasLine = f.locations.some(function (l) { return l.line; });
       var hasCommit = f.locations.some(function (l) { return l.commit; });
       var hasNote = f.locations.some(function (l) { return l.note; });
       var shownLocs = f.locations.slice(0, 12);
-      d.append(h('section', null, h('h3', { text: 'Where' }),
+      d.append(h('section', null, h('h3', null, ic('file-text'), 'Where'),
         h('table', { class: 'locs' },
           h('thead', null, h('tr', null, h('th', { scope: 'col', text: 'Path' }), hasLine ? h('th', { scope: 'col', text: 'Line' }) : null, hasCommit ? h('th', { scope: 'col', text: 'Commit' }) : null, hasNote ? h('th', { scope: 'col', text: 'Note' }) : null)),
           h('tbody', null, shownLocs.map(function (l) {
@@ -410,10 +553,10 @@
           }))),
         f.totalLocations > shownLocs.length ? h('p', { class: 'locs-more', text: n(f.totalLocations - shownLocs.length) + ' more in the JSON export.' }) : null));
     }
-    if (f.why) d.append(h('section', null, h('h3', { text: 'Why it matters' }), h('p', null, rich(f.why))));
+    if (f.why) d.append(h('section', null, h('h3', null, ic('circle-alert'), 'Why it matters'), h('p', { class: 'why' }, rich(f.why))));
     if (f.references.length) {
-      d.append(h('section', null, h('h3', { text: 'Learn more' }), h('div', { class: 'refs' }, f.references.map(function (r) {
-        return h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, r.label, icon(I.ext));
+      d.append(h('section', null, h('h3', null, ic('external-link'), 'Learn more'), h('div', { class: 'refs' }, f.references.map(function (r) {
+        return h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, r.label, ic('external-link'));
       }))));
     }
     var rb = h('button', { type: 'button', class: 'btn review-btn', 'aria-pressed': reviewed[f.id] ? 'true' : 'false', onclick: function () {
@@ -423,8 +566,8 @@
       rb.lastChild.textContent = reviewed[f.id] ? 'Reviewed' : 'Mark as reviewed';
       toast(reviewed[f.id] ? 'Marked as reviewed' : 'Marked as not reviewed');
       var shown = R.findings.filter(matches);
-      renderList(shown); renderFilters(shown); renderLedger(); markCurrent();
-    } }, icon(I.checkSm), h('span', { text: reviewed[f.id] ? 'Reviewed' : 'Mark as reviewed' }));
+      renderList(shown); renderFilters(shown); syncScope(shown);
+    } }, ic('check'), h('span', { text: reviewed[f.id] ? 'Reviewed' : 'Mark as reviewed' }));
     d.append(h('footer', { class: 'd-foot' }, h('span', { class: 'rule', text: f.ruleId, translate: 'no' }), rb));
     return d;
   }
@@ -445,62 +588,57 @@
 
   /* ---------- checklist & coverage ---------- */
   function renderChecklist() {
-    var panel = $('panel-checklist');
-    var auto = R.checklist.filter(function (c) { return c.status !== 'manual'; });
-    var manual = R.checklist.filter(function (c) { return c.status === 'manual'; });
     function list(items) {
       return h('ul', { class: 'checks' }, items.map(function (c) {
         var related = c.related && c.related.length;
         return h('li', null,
-          h('span', { class: 's-' + c.status, html: ST[c.status] }),
+          ic(STATUS_ICON[c.status], 's-' + c.status),
           h('div', null, h('span', { class: 'lbl', text: c.label }), h('span', { class: 'det', text: c.detail || '' }),
-            related ? h('button', { type: 'button', class: 'linkbtn', onclick: function () {
-              state.ids = c.related; state.idsLabel = c.label; state.sev = null; state.cat = null;
-              setTab('findings'); update(); $('main').focus({ preventScroll: true });
-            } }, 'Show ' + plural(c.related.length, 'finding')) : null),
+            related ? h('button', { type: 'button', class: 'linkbtn', onclick: function () { showIds(c.related, c.label); } }, 'Show ' + plural(c.related.length, 'finding')) : null),
           h('span', { class: 'stw s-' + c.status, text: STATUS_LABEL[c.status] }));
       }));
     }
-    panel.append(h('div', { class: 'cols2' },
-      h('div', null, h('h2', { class: 'sub', text: 'Automated checks' }), h('p', { class: 'sub', text: 'What Prepublic verified in this scan.' }), list(auto)),
-      h('div', null, h('h2', { class: 'sub', text: 'Before you publish' }), h('p', { class: 'sub', text: 'Steps no scanner can take for you.' }), list(manual))));
+    $('panel-checklist').append(h('div', { class: 'cols2' },
+      h('section', { class: 'card panel-card' }, h('h2', null, ic('scan-search'), 'Automated checks'), h('p', { text: 'What Prepublic verified in this scan.' }), list(autoChecks)),
+      h('section', { class: 'card panel-card' }, h('h2', null, ic('user-check'), 'Before you publish'), h('p', { text: 'Steps no scanner can take for you.' }), list(manualChecks))));
   }
 
   function renderCoverage() {
     var w = R.coverage.worktree, hi = R.coverage.history, gl = R.coverage.gitleaks || {};
     var facts = [
       ['Tracked files', n(w.files) + ' inspected, ' + n(w.textFiles) + ' content-scanned (' + bytes(w.bytes) + ')'],
-      ['Skipped content', n(w.binary) + ' binary, ' + n(w.skippedLarge) + ' over ' + Math.round(w.maxFileBytes / 1048576) + ' MB' + (w.symlinks ? ', ' + plural(w.symlinks, 'symlink') : '')],
+      ['Skipped content', n(w.binary) + ' binary, ' + n(w.skippedLarge) + ' over ' + Math.round(w.maxFileBytes / 1048576) + ' MB' + (w.symlinks ? ', ' + plural(w.symlinks, 'symlink') : '')],
       ['Untracked files', plural(w.untracked, 'file') + ' checked by name only'],
       ['Git history', hi.enabled ? n(hi.commitsScanned) + ' of ' + plural(hi.commits, 'commit') + ' on ' + plural(hi.refs, 'ref') + ', ' + bytes(hi.patchBytes) + ' of patches' + (hi.truncated ? ' (stopped early)' : '') : 'Not scanned'],
       ['Secret engines', 'Built-in rules' + (gl.ran ? ' and Gitleaks ' + gl.version : '; Gitleaks ' + (gl.mode === 'off' ? 'disabled' : (gl.error || 'did not run')))],
       ['Suppressions', R.suppressed.config ? R.suppressed.config + ': ' + plural(R.suppressed.paths, 'path') + ', ' + plural(R.suppressed.rules, 'finding') : 'None'],
-      ['Duration', (R.durationMs / 1000).toFixed(1) + ' s, read-only, offline'],
+      ['Duration', (R.durationMs / 1000).toFixed(1) + ' s, read-only, offline'],
     ];
     var dl = h('dl', { class: 'facts' });
     facts.forEach(function (f) { dl.append(h('dt', { text: f[0] }), h('dd', { text: f[1] })); });
     $('panel-coverage').append(h('div', { class: 'cols2' },
-      h('div', null, h('h2', { class: 'sub', text: 'What was scanned' }), h('p', { class: 'sub', text: 'Everything ran on this machine. Nothing was sent anywhere.' }), dl),
-      h('div', null, h('h2', { class: 'sub', text: 'Limitations' }), h('p', { class: 'sub', text: 'A clean result is not a guarantee. Keep these in mind.' }), h('ul', { class: 'limits' }, R.limitations.map(function (l) { return h('li', { text: l }); })))));
+      h('section', { class: 'card panel-card' }, h('h2', null, ic('scan-search'), 'What was scanned'), h('p', { text: 'Everything ran on this machine. Nothing was sent anywhere.' }), dl),
+      h('section', { class: 'card panel-card' }, h('h2', null, ic('circle-alert'), 'Limitations'), h('p', { text: 'A clean result is not a guarantee. Keep these in mind.' }), h('ul', { class: 'limits' }, R.limitations.map(function (l) { return h('li', null, ic('circle-alert'), h('span', { text: l })); })))));
   }
 
   function renderFooter() {
-    $('foot').append(icon(I.mark),
+    var mark = document.querySelector('.brand .mark').cloneNode(true);
+    mark.querySelector('defs').remove();
+    $('foot').append(mark,
       h('span', { text: 'Prepublic ' + R.tool.version + '. Generated locally; this page makes no network requests.' }),
       h('span', { text: 'Secret values are never included. Personal paths and emails are masked.' }));
   }
 
   /* ---------- updates ---------- */
-  function update() {
+  function update(animate) {
     var shown = R.findings.filter(matches);
     if (wide.matches && (!state.sel || !shown.some(function (f) { return f.id === state.sel; }))) state.sel = shown.length ? shown[0].id : null;
     writeHash();
     renderLegend();
-    ledgerEl.querySelectorAll('.lcat').forEach(function (b, i) { b.setAttribute('aria-pressed', state.cat === CATS[i] ? 'true' : 'false'); });
-    markCurrent();
     renderFilters(shown);
     renderList(shown);
-    renderSide(false);
+    renderSide(!!animate);
+    syncScope(shown);
   }
 
   /* ---------- export, copy, toast ---------- */
@@ -545,7 +683,7 @@
     else window.print();
   });
 
-  /* Print: paper theme, every finding expanded. */
+  /* Print: light theme, every finding expanded. */
   var printTheme = null;
   window.addEventListener('beforeprint', function () {
     printTheme = theme; applyTheme('light');
@@ -554,10 +692,23 @@
     CATS.forEach(function (cat) {
       var items = R.findings.filter(function (f) { return f.category === cat; });
       if (!items.length) return;
-      list.append(h('section', { class: 'group' }, h('h3', null, R.categories[cat].label, h('span', { text: String(items.length) })), items.map(renderDetail)));
+      list.append(h('section', { class: 'group' }, h('h3', null, ic(CAT_ICON[cat]), R.categories[cat].label, h('b', { text: String(items.length) })), items.map(renderDetail)));
     });
   });
   window.addEventListener('afterprint', function () { if (printTheme) applyTheme(printTheme); update(); });
+
+  /* ---------- pointer light on cards (fine pointers only) ---------- */
+  if (finePointer && !reduceMotion) {
+    document.querySelectorAll('.hero .card').forEach(function (card) {
+      card.addEventListener('pointermove', function (e) {
+        var r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+        card.classList.add('lit');
+      });
+      card.addEventListener('pointerleave', function () { card.classList.remove('lit'); });
+    });
+  }
 
   /* ---------- global keys ---------- */
   document.addEventListener('keydown', function (e) {
@@ -568,17 +719,18 @@
   var q = $('q');
   q.value = state.q;
   var qTimer;
-  q.addEventListener('input', function () { clearTimeout(qTimer); qTimer = setTimeout(function () { state.q = q.value.trim(); update(); }, 80); });
+  q.addEventListener('input', function () { clearTimeout(qTimer); qTimer = setTimeout(function () { state.q = q.value.trim(); if (state.tab !== 'findings') setTab('findings'); update(); }, 80); });
   q.addEventListener('keydown', function (e) { if (e.key === 'Escape' && q.value) { q.value = ''; state.q = ''; update(); } });
   $('hide-reviewed').addEventListener('change', function (e) { state.hide = e.target.checked; update(); });
   wide.addEventListener('change', function () { update(); });
+  window.addEventListener('resize', moveInk);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveInk);
 
   /* ---------- boot ---------- */
   renderHeader();
-  renderFields();
   renderVerdict();
-  renderGauge();
-  renderLedger();
+  renderStats();
+  renderScope();
   renderTabs();
   renderChecklist();
   renderCoverage();
@@ -586,5 +738,5 @@
   setTab(state.tab);
   if (!wide.matches && state.sel && !byId(state.sel)) state.sel = null;
   update();
-  introLedger();
+  introScope();
 })();
