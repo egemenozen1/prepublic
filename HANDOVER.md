@@ -1,6 +1,8 @@
 # HANDOVER: Prepublic
 
-_Last updated: 2026-11-30 (v0.2.0 released)_
+_Last updated: 2026-12-07 (v0.2.0 released)_
+
+**Status: Maintenance / frozen.** Reason: complete for this batch; no new features, only security and correctness fixes. 2026-12-07 check: README install and usage match `package.json` `bin` (`prepublic`), tests 40/40, no code change needed.
 
 ## State
 - Scanner, CLI, optional Gitleaks run, HTML/Markdown/JSON reports, synthetic examples, tests and docs are complete.
