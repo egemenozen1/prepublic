@@ -57,7 +57,7 @@ _Last updated: 2026-12-23 (v0.3.0 prepared on `feat/one-minute`, not pushed, not
 
 ## Run
 - `node bin/prepublic.js <repo>` or `node bin/prepublic.js --demo [leaky-service|almost-ready|release-ready]`.
-- `npm test`: 47 tests.
+- `npm test`: 48 tests.
 - `npm run scan:self` must exit 0.
 - `npm run screenshots` regenerates `docs/screenshots/*` with local Edge or Chrome.
 

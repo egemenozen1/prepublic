@@ -200,6 +200,7 @@ function evaluate(rule, value, match, line, path) {
     if (/(_file|_path|_url|_name|_header|_field|_length|_type|_env|_var)$/.test(name)) return null;
     if (/^[a-z]+([A-Z][a-z]+)+$/.test(value)) return null; // camelCase identifiers
     if (/^[\w.-]+\.(json|ya?ml|txt|pem|key|env)$/i.test(value)) return null;
+    if (/^https?:\/\/[\w.-]+(:\d+)?(\/[a-z_-]*)*$/i.test(value)) return null; // plain address: no login, query or token-like path
     if (name.includes('token') && !/(access|auth|api|secret|bearer|refresh|bot)/.test(name) && entropy(value) < 3.8) return null;
   }
   if (isLikelyFixturePath(path) && severity !== 'low') {

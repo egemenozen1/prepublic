@@ -86,3 +86,11 @@ test('email helpers', () => {
   assert.ok(!isNoreplyEmail('me@gmail.com'));
   assert.equal(maskEmail('jordan@example.com'), 'j•••@example.com');
 });
+
+test('a plain web address is not a hard-coded secret, an address with a token in it still is', () => {
+  const hit = (line) => findSecretsInLine(line).map((h) => h.rule.id);
+  assert.deepEqual(hit("tokenUrl: 'https://auth.example-corp.com/oauth/token'"), []);
+  assert.deepEqual(hit("'api-key': 'https://console.vendor.com/settings/keys'"), []);
+  assert.deepEqual(hit("webhook_secret = 'https://hooks.vendor.com/in/q7Zp2Lm9Xw4TbR8s'"), ['generic-secret']);
+  assert.deepEqual(hit("api_key = 'https://vendor.com/v?k=q7Zp2Lm9Xw4TbR8s'"), ['generic-secret']);
+});

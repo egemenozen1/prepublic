@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Running outside a Git repository explains what to do.
 
 ### Fixed
+- A plain web address assigned to a name such as `api-key` or `token` is no longer reported as a secret.
 - Garbled characters in the limitations text of every report created without Gitleaks.
 - Control characters in file names of a scanned repository can no longer reach the terminal.
 
