@@ -7,39 +7,41 @@
 
 <p align="center"><strong>Know what you expose before you make a repository public.</strong></p>
 
-Prepublic reviews a local Git repository the way a careful colleague would before it goes public: leaked credentials in the files <em>and</em> in the history, sensitive files, personal paths and emails, repository hygiene, documentation and licensing. It runs offline, never modifies the repository, and hands you one report with a verdict, every finding, how to fix it and an honest account of what it could not check.
+![Terminal output of npx prepublic --demo: twelve problems to fix first, then numbered steps with the file, the line, where to replace each credential and the commands to run](docs/screenshots/terminal.png)
 
-![The Prepublic report for a repository that is not ready to publish: verdict, exposure scope with one point per finding, readiness ring, and a finding with redacted evidence](docs/screenshots/report-light.png)
+<p align="center"><sub>Real output of <code>npx prepublic --demo</code>, which scans a throwaway repository full of fake secrets. Only the last line, with the path of the full report, is left out.</sub></p>
 
-## Try it in ten seconds
-
-```sh
-npx prepublic --demo
-```
-
-`--demo` builds a throwaway repository full of fake credentials and personal paths, scans it, opens the report and deletes the repository again. Nothing leaves your machine.
-
-- **Local-first:** no telemetry, no accounts, no API keys, no network requests. Zero runtime dependencies: Node.js 20+ and Git.
-- **Read-only and hardened:** Git runs with repository-configurable command hooks disabled, so even a hostile `.git/config` cannot execute code during a scan.
-- **Safe to share:** raw secret values never reach a report. Personal paths, user names and emails are masked.
-- **Built on established tooling:** if [Gitleaks](https://github.com/gitleaks/gitleaks) is installed, Prepublic runs it as a second engine and merges the results.
-
-## Quick start
+## Use it
 
 ```sh
-npx prepublic path/to/your-repo   # run without installing
-npm install -g prepublic          # or install the `prepublic` command
+cd your-project
+npx prepublic
 ```
 
-From source: `git clone https://github.com/egemenozen1/prepublic.git`, then `node bin/prepublic.js path/to/your-repo`.
+That is all: no account, no configuration, nothing to install first. You need Node.js 20 or newer and Git. Our own twelve repositories took between 2 and 22 seconds; the slowest one has 220 MB of history to read.
 
-The scan prints a summary and opens the report in your browser. Reports go to your system temp folder, never into the scanned repository unless you pass `--out`.
+You get a numbered list: which credentials to replace and where, which files to take out, how to publish without the old history, and what else to look at. A full report opens in your browser; it is saved in your system temp folder, not in your project. Add `--no-open` if you do not want that.
 
-```sh
-prepublic --demo                 # leaky-service: blocked by secrets and history exposure
-prepublic --demo almost-ready    # needs review: license and personal-data issues
-prepublic --demo release-ready   # passes every automated check
-```
+Want to see it first? `npx prepublic --demo` builds a repository with fake secrets, scans it and deletes it again.
+
+## What it cannot do
+
+Read this before you rely on it.
+
+- **A clean result is not proof.** It looks for known patterns. Unusual token formats, encoded or split secrets and weak passwords can be missed.
+- **There will be false alarms,** mostly fake credentials in tests. Prepublic lists those separately and asks you, because it cannot know.
+- **It only reads what is in Git on your computer:** tracked files and local history. Files you have not added yet are checked by name only. Issues, pull requests, wikis, CI logs, releases and branches that exist only on the server are not checked.
+- **It does not test or revoke credentials.** It tells you where to replace them; you do it.
+- **For deeper secret detection use [Gitleaks](https://github.com/gitleaks/gitleaks) as well.** If it is installed, Prepublic runs it and merges the results.
+- The copy commands it prints were tested in PowerShell and in a POSIX shell. They do not work in the old Windows `cmd.exe`.
+
+The complete list is under [Limitations](#limitations).
+
+## Why you can trust it with a private repository
+
+- **Local:** no telemetry, no accounts, no network requests. Zero runtime dependencies.
+- **Read-only:** it never changes the repository, and Git runs with repository-configurable command hooks disabled, so even a hostile `.git/config` cannot execute code during a scan.
+- **Nothing leaks through the report:** raw secret values never reach the output. Personal paths, user names and emails are masked.
 
 ## What it checks
 
@@ -55,6 +57,8 @@ prepublic --demo release-ready   # passes every automated check
 Every finding explains **why it matters**, **what to do** (including copy-ready commands such as `git rm --cached` or `git filter-repo`), its locations, and redacted evidence.
 
 ## The report
+
+![The full report: verdict, exposure scope with one point per finding, readiness ring, and a finding with redacted evidence](docs/screenshots/report-light.png)
 
 A Prepublic report is one offline page: a verdict, a map of every finding, and the evidence behind each one. Its light follows the verdict: red when something blocks publication, amber when findings need a decision, green when nothing does.
 
@@ -75,7 +79,9 @@ A Prepublic report is one offline page: a verdict, a map of every finding, and t
 |---|---|
 | ![A repository with no blockers: every category clear](docs/screenshots/report-clear.png) | ![The checklist: automated checks and manual steps](docs/screenshots/report-checklist.png) |
 
-## Usage
+## All options
+
+Install it permanently with `npm install -g prepublic`, or run from source: `git clone https://github.com/egemenozen1/prepublic.git`, then `node bin/prepublic.js path/to/your-repo`.
 
 ```text
 prepublic [path] [options]
@@ -101,7 +107,7 @@ Exit codes: `0` scan completed, `1` `--fail-on` threshold reached, `2` usage or 
 ```yaml
 - uses: actions/checkout@v4
   with: { fetch-depth: 0 }           # full history, so history checks are meaningful
-- run: npx --yes prepublic@0.2.0 . --no-open --format md --out prepublic.md --fail-on high
+- run: npx --yes prepublic@0.3.0 . --no-open --format md --out prepublic.md --fail-on high
 ```
 
 ### Gitleaks integration

@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Added
+- The terminal output is now a numbered to-do list instead of a list of findings: which credentials to replace and where, which files to take out of Git, how to publish a copy without the old history, and what to look at. The same steps are in the Markdown report and, as `nextSteps`, in the JSON report.
+- Secrets in test and example files are listed separately, with the `.prepublic.json` line that silences them if they are fake. They still count as blockers.
+- The summary says how many files are not in Git yet, because only their names are checked.
+- `FORCE_COLOR` is respected.
+
+### Changed
+- A missing license is now medium ("review") instead of high ("not ready"): it is a decision, not a leak. A CI job with `--fail-on high` no longer fails because of it; use `--fail-on medium` to keep that.
+- The `.gitignore` finding names the missing patterns in its fix.
+- Running outside a Git repository explains what to do.
+
+### Fixed
+- Garbled characters in the limitations text of every report created without Gitleaks.
+- Control characters in file names of a scanned repository can no longer reach the terminal.
+
 ## [0.2.0] - 2026-11-30
 
 ### Changed

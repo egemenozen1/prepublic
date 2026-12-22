@@ -90,38 +90,63 @@ export class UsageError extends Error {}
 
 const DEMOS = ['leaky-service', 'almost-ready', 'release-ready'];
 
-const useColor = process.stdout.isTTY && !process.env.NO_COLOR && process.env.TERM !== 'dumb';
+const useColor = !process.env.NO_COLOR && (process.env.FORCE_COLOR ? process.env.FORCE_COLOR !== '0' : process.stdout.isTTY && process.env.TERM !== 'dumb');
 const paint = (code) => (s) => (useColor ? `\x1b[${code}m${s}\x1b[0m` : String(s));
 const c = {
-  bold: paint('1'), dim: paint('2'), lime: paint('38;5;154'), red: paint('38;5;203'), orange: paint('38;5;215'),
-  yellow: paint('38;5;221'), blue: paint('38;5;117'), gray: paint('38;5;248'),
+  bold: paint('1'), dim: paint('2'), lime: paint('38;5;154'), yellow: paint('38;5;221'),
   inv: (s, col) => (useColor ? `\x1b[1;48;5;${col};38;5;16m ${s} \x1b[0m` : `[${s}]`),
 };
-const SEVC = { critical: c.red, high: c.orange, medium: c.yellow, low: c.blue, info: c.gray };
-const SEVMARK = { critical: '■', high: '▲', medium: '◆', low: '●', info: '○' };
+
+// File names come from the scanned repository: never let them drive the terminal.
+const plain = (v) => String(v).replace(/[\u0000-\u001f\u007f-\u009f]/g, '?');
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function summarize(r) {
   const lines = [];
   const meta = [r.repo.branch, r.repo.head].filter(Boolean).join(' @ ');
-  lines.push(`${c.lime(c.bold('Prepublic'))} ${c.dim(VERSION)}  ${c.bold(r.repo.name)}${meta ? c.dim(`  ${meta}`) : ''}`, '');
+  lines.push(`${c.lime(c.bold('Prepublic'))} ${c.dim(VERSION)}  ${c.bold(plain(r.repo.name))}${meta ? c.dim(`  ${plain(meta)}`) : ''}`, '');
   const col = { blocked: 203, review: 221, clear: 154 }[r.verdict.level];
-  lines.push(`  ${c.inv(r.verdict.label.toUpperCase(), col)}  score ${c.bold(r.score)}/100 · ${r.verdict.blockers} blocker${r.verdict.blockers === 1 ? '' : 's'} · ${r.verdict.toReview} to review`, '');
-  lines.push(`  ${SEVERITIES.map((s) => SEVC[s](`${SEVMARK[s]} ${r.counts[s]} ${s}`)).join('   ')}`, '');
-  const top = r.findings.filter((f) => SEVERITY_RANK[f.severity] <= 2).slice(0, 12);
-  for (const f of top) {
-    const l = f.locations[0];
-    const where = l ? `${l.path}${l.line ? `:${l.line}` : ''}${l.commit ? ` @${l.commit}` : ''}` : '';
-    lines.push(`  ${SEVC[f.severity](f.severity.toUpperCase().padEnd(8))}  ${f.title.padEnd(46).slice(0, 46)}  ${c.dim(where)}`);
-  }
-  const rest = r.findings.length - top.length;
-  if (rest > 0) lines.push(c.dim(`  … and ${rest} more finding${rest === 1 ? '' : 's'} in the report`));
-  if (top.length || rest > 0) lines.push('');
+  const { blockers, toReview } = r.verdict;
+  const count = [blockers && `${plural(blockers, 'problem')} to fix first`, toReview && `${toReview} to check`].filter(Boolean).join(', ');
+  lines.push(`  ${c.inv(r.verdict.label.toUpperCase(), col)}${count ? `  ${count}` : ''}`, '');
+
+  r.nextSteps.forEach((s, i) => {
+    lines.push(`  ${c.bold(`${i + 1}. ${plain(s.title)}`)}`);
+    if (s.note) lines.push(...wrap(plain(s.note), 88).map((l) => `     ${c.dim(l)}`));
+    const width = Math.min(46, Math.max(0, ...s.items.filter((it) => it.where).map((it) => it.label.length)));
+    s.items.forEach((it, n) => {
+      const label = plain(it.label);
+      if (s.id === 'remove') lines.push(`     ${label}`, `       ${c.yellow(plain(it.where || ''))}`);
+      else lines.push(`     ${it.where ? `${label.padEnd(width)}  ${c.yellow(plain(it.where))}` : label}`);
+      if (it.command) lines.push(`       ${c.lime(plain(it.command))}`);
+      // Two findings with the same fix (an AWS key pair) share one hint.
+      if (it.hint && it.hint !== s.items[n + 1]?.hint) wrap(plain(it.hint), 84).forEach((l, k) => lines.push(`       ${c.dim(`${k ? ' ' : '→'} ${l}`)}`));
+    });
+    for (const cmd of s.commands) lines.push(`       ${c.lime(plain(cmd))}`);
+    lines.push('');
+  });
+  if (r.nextSteps.length) lines.push(`  ${c.bold(`${r.nextSteps.length + 1}. Run npx prepublic again`)} until nothing is left to fix.`, '');
+  else lines.push('  Nothing in the files or the Git history blocks publication. Before you switch it to public, look', '  at what this scan cannot see: issues, pull requests, wiki, CI logs and releases.', '');
+
+  const minor = r.findings.filter((f) => SEVERITY_RANK[f.severity] > SEVERITY_RANK.medium);
+  if (minor.length) lines.push(...wrap(`Optional: ${minor.slice(0, 6).map((f) => plain(f.title)).join(' · ')}${minor.length > 6 ? ` · ${minor.length - 6} more` : ''}`, 92).map((l) => c.dim(`  ${l}`)), '');
+
   const w = r.coverage.worktree;
   const h = r.coverage.history;
   const g = r.coverage.gitleaks;
-  lines.push(c.dim(`  Coverage: ${w.files} files · ${h.enabled ? `${h.commitsScanned} commits${h.truncated ? ' (truncated)' : ''}` : 'history skipped'} · gitleaks ${g?.ran ? `v${g.version}` : g?.mode === 'off' ? 'off' : g?.error || 'not run'}`));
-  lines.push(c.dim('  A clean result is not a guarantee. Review the checklist and limitations in the report.'));
+  lines.push(c.dim(`  Checked ${plural(w.files, 'file')} and ${h.enabled ? `${plural(h.commitsScanned, 'commit')}${h.truncated ? ' (stopped early, see report)' : ''}` : 'no history'} in ${(r.durationMs / 1000).toFixed(1)} s · Gitleaks ${g?.ran ? `v${g.version}` : g?.mode === 'off' ? 'off' : g?.error || 'not run'}`));
+  if (w.untracked) lines.push(c.yellow(`  ${plural(w.untracked, 'file is', 'files are')} not in Git yet: only the names were checked, not the content.`));
+  lines.push(c.dim('  A clean result is not a guarantee: unknown or unusual secrets can be missed.'));
   return lines.join('\n');
+}
+
+function wrap(text, width) {
+  const out = [''];
+  for (const word of text.split(' ')) {
+    if (out[out.length - 1] && out[out.length - 1].length + word.length + 1 > width) out.push('');
+    out[out.length - 1] += (out[out.length - 1] ? ' ' : '') + word;
+  }
+  return out;
 }
 
 function defaultOut(r, format) {

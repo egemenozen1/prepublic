@@ -3,7 +3,7 @@
 // using a locally installed Chromium-based browser in headless mode.
 // Usage: node scripts/screenshots.mjs   (set CHROME_PATH to override the browser)
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -39,8 +39,30 @@ const SHOTS = [
   ['leaky-service', 'report-checklist.png', 1440, 1220, 'dark', '#tab=checklist'],
 ];
 
+/** The real terminal output of `prepublic --demo`, colors included, as a page. */
+function terminalPage() {
+  const res = spawnSync(process.execPath, [join(ROOT, 'bin', 'prepublic.js'), '--demo', '--no-open', '--gitleaks', 'off'], { encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '1', NO_COLOR: '' } });
+  if (res.status !== 0) throw new Error(res.stderr);
+  const text = res.stdout.split('\n').filter((l) => !/Report\x1b/.test(l)).join('\n').trimEnd(); // the report path contains the local user name
+  const css = { 1: 'font-weight:700', 2: 'color:#8b949e', '38;5;154': 'color:#a6e22e', '38;5;221': 'color:#ffd75f' };
+  let open = 0;
+  const html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\x1b\[([\d;]+)m/g, (_, code) => {
+    if (code === '0') { const close = '</span>'.repeat(open); open = 0; return close; }
+    open++;
+    const badge = code.match(/^1;48;5;(\d+);/);
+    return `<span style="${badge ? `font-weight:700;color:#111;background:${{ 203: '#ff5f5f', 221: '#ffd75f', 154: '#afff00' }[badge[1]]}` : css[code] || ''}">`;
+  });
+  return { rows: text.split('\n').length + 2, page: `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#0d1117;color:#e6edf3"><pre style="margin:0;padding:20px 24px;font:14px/20px 'Cascadia Mono',Consolas,Menlo,monospace"><span style="color:#8b949e">$</span> npx prepublic --demo\n\n${html}</pre>` };
+}
+
 const work = mkdtempSync(join(tmpdir(), 'prepublic-shots-'));
 try {
+  const term = terminalPage();
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(work, 'terminal.html'), term.page);
+  execFileSync(browser, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${mkdtempSync(join(work, 'profile-'))}`,
+    '--force-device-scale-factor=2', '--virtual-time-budget=3000', `--window-size=860,${term.rows * 20 + 40}`, `--screenshot=${join(OUT, 'terminal.png')}`, pathToFileURL(join(work, 'terminal.html')).href], { stdio: 'ignore', timeout: 60000 });
+  console.log('wrote docs/screenshots/terminal.png');
   const repos = createExamples(join(work, 'repos'));
   mkdirSync(OUT, { recursive: true });
   const rendered = {};

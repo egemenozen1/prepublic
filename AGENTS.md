@@ -7,6 +7,7 @@ Local-first, read-only CLI that checks a Git repository before it is made public
 
 ## Layout
 - `bin/prepublic.js`: entry point. `src/cli.js`: argument parsing, terminal summary, output.
+- `src/next-steps.js`: the ordered to-do list printed in the terminal and in the Markdown and JSON reports.
 - `src/scan.js`: orchestration, verdict, score, checklist, limitations, final `sanitizeReport` pass.
 - `src/git.js`: the only place Git is spawned; applies hardening flags and `GIT_OPTIONAL_LOCKS=0`.
 - `src/checks/`: `worktree.js` (tracked files), `history.js` (all local refs), `project.js` (gitignore, docs, license, config).

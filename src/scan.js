@@ -10,6 +10,7 @@ import { runGitleaks, gitleaksFindings } from './gitleaks.js';
 import { SEVERITIES, SEVERITY_RANK, CATEGORIES, sortFindings } from './findings.js';
 import { findSecretsInLine, redactLine } from './rules/secrets.js';
 import { maskPersonalPaths } from './rules/personal.js';
+import { buildNextSteps } from './next-steps.js';
 import { VERSION } from './version.js';
 
 export const DEFAULTS = {
@@ -119,6 +120,7 @@ function buildReport({ ctx, findings, root, branch, headShort, durationMs }) {
     verdict, score, counts, byCategory,
     categories: CATEGORIES,
     findings,
+    nextSteps: buildNextSteps({ findings, repoName: basename(root), hasCommits: Boolean(headShort) }),
     checklist: buildChecklist(ctx, findings),
     coverage: ctx.coverage,
     limitations: buildLimitations(ctx),
@@ -190,7 +192,7 @@ function buildLimitations(ctx) {
   if (w.binary || w.skippedLarge) out.push(`${w.binary} binary file${w.binary === 1 ? '' : 's'} and ${w.skippedLarge} file${w.skippedLarge === 1 ? '' : 's'} over ${Math.round(w.maxFileBytes / 1048576)} MB were not content-scanned.`);
   if (h.enabled) out.push('History scanning reads lines added on every local ref; changes introduced only in merge commits are not content-scanned.');
   if (h.truncated) out.push(`History scan stopped after ${Math.round(h.patchBytes / 1048576)} MB of patches; older commits were not content-scanned. Raise --max-history-mb to scan everything.`);
-  if (!gl?.ran) out.push('Gitleaks did not run, so only Prepublicâ€™s built-in rules were applied.');
+  if (!gl?.ran) out.push('Gitleaks did not run, so only the built-in Prepublic rules were applied.');
   if (ctx.suppressed.paths || ctx.suppressed.rules) out.push(`${ctx.suppressed.paths} path${ctx.suppressed.paths === 1 ? '' : 's'} and ${ctx.suppressed.rules} finding${ctx.suppressed.rules === 1 ? '' : 's'} were suppressed by ${CONFIG_FILE}.`);
   if (ctx.suppressed.lines) out.push(`${ctx.suppressed.lines} line${ctx.suppressed.lines === 1 ? ' was' : 's were'} skipped because of a prepublic:allow comment.`);
   out.push('A clean result is not a guarantee of safety. Use this report as a review aid, not a certification.');

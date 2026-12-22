@@ -105,7 +105,7 @@ async function checkGitignore(ctx) {
       title: '.gitignore misses common patterns',
       summary: `Not ignored: ${missing.join(', ')}.`,
       why: 'Without these rules a contributor (or you, later) can accidentally commit credentials or generated files.',
-      actions: ['Add the missing patterns to .gitignore.'],
+      actions: [`Add to .gitignore: ${missing.join(', ')}.`],
       references: [REFS.gitignore],
     }));
   }
@@ -197,7 +197,7 @@ async function checkLicense(ctx) {
   const { root, facts } = ctx;
   if (!facts.license) {
     ctx.add(makeFinding({
-      ruleId: 'license-missing', category: 'docs', severity: 'high', title: 'No license',
+      ruleId: 'license-missing', category: 'docs', severity: 'medium', title: 'No license',
       summary: 'Without a license, nobody may legally use, copy, modify or distribute the code, even when it is public.',
       why: 'Default copyright applies to unlicensed code. Companies and serious contributors will not touch it.',
       actions: ['Choose a license (MIT, Apache-2.0 and GPL-3.0 are common) and add it as LICENSE in the repository root.', 'Declare the same license in your package manifest.'],

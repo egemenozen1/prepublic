@@ -18,6 +18,16 @@ export function renderMarkdown(r) {
   for (const [s, n] of Object.entries(r.counts)) out.push(`| ${ICON[s]} ${s} | ${n} |`);
   out.push('');
 
+  if (r.nextSteps?.length) {
+    out.push('## What to do next', '');
+    r.nextSteps.forEach((s, i) => {
+      out.push(`${i + 1}. **${text(s.title)}**${s.note ? `: ${text(s.note)}` : ''}`);
+      for (const it of s.items) out.push(`   - ${text(it.label)}${it.where ? `: ${code(it.where)}` : ''}${it.hint ? ` → ${text(it.hint)}` : ''}${it.command ? ` (${code(it.command)})` : ''}`);
+      if (s.commands.length) out.push('', '   ```sh', ...s.commands.map((x) => `   ${x}`), '   ```');
+    });
+    out.push('');
+  }
+
   out.push('## Publication checklist', '');
   for (const c of r.checklist) out.push(`- ${STATUS[c.status]} **${text(c.label)}**: ${text(c.detail || c.status)}`);
   out.push('');

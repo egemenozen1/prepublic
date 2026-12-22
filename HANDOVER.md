@@ -1,8 +1,15 @@
 # HANDOVER: Prepublic
 
-_Last updated: 2026-12-07 (v0.2.0 released)_
+_Last updated: 2026-12-23 (v0.3.0 prepared on `feat/one-minute`, not pushed, not published)_
 
-**Status: Maintenance / frozen.** Reason: complete for this batch; no new features, only security and correctness fixes. 2026-12-07 check: README install and usage match `package.json` `bin` (`prepublic`), tests 40/40, no code change needed.
+**Status: v0.3.0 ready for release.** npm still serves 0.2.0 until the owner publishes.
+
+## v0.3.0 (2026-12-23)
+- `src/next-steps.js` turns findings into ordered steps (`replace`, `remove`, `history`, `fixtures`, `review`). Used by the terminal summary (`src/cli.js`), the Markdown report and `nextSteps` in the JSON report. The HTML report does not show the steps yet.
+- `test/next-steps.test.js` runs the printed commands on the demo repository and scans the resulting copy: no secrets left, branch and commit of the original unchanged. The same walk-through was done by hand in Windows PowerShell.
+- `license-missing` is medium instead of high. Garbled characters in the limitations text fixed (`src/scan.js`).
+- README: terminal output on top (`docs/screenshots/terminal.png`, made by `npm run screenshots`), limits before features.
+- First-user check of 0.2.0 on twelve local repositories: most false alarms are fake credentials in test files, hence the separate step.
 
 ## State
 - Scanner, CLI, optional Gitleaks run, HTML/Markdown/JSON reports, synthetic examples, tests and docs are complete.
@@ -50,7 +57,7 @@ _Last updated: 2026-12-07 (v0.2.0 released)_
 
 ## Run
 - `node bin/prepublic.js <repo>` or `node bin/prepublic.js --demo [leaky-service|almost-ready|release-ready]`.
-- `npm test`: 40 tests, about 20 s.
+- `npm test`: 47 tests.
 - `npm run scan:self` must exit 0.
 - `npm run screenshots` regenerates `docs/screenshots/*` with local Edge or Chrome.
 

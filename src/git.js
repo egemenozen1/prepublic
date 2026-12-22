@@ -157,7 +157,7 @@ export async function resolveRepo(dir) {
       throw new GitError('Git refused this repository because it is owned by another user ("dubious ownership"). Review it, then mark it with `git config --global --add safe.directory <path>` if you trust it.');
     }
     if (/not a git repository/i.test(msg)) {
-      throw new GitError('Not a Git repository. Point Prepublic at a folder that contains a .git directory.');
+      throw new GitError('Not a Git repository. Go to your project folder (cd my-project) and run it there, or see an example first: npx prepublic --demo');
     }
     throw err;
   }
