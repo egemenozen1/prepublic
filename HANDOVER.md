@@ -9,6 +9,7 @@ _Last updated: 2026-12-23 (v0.3.0 prepared on `feat/one-minute`, not pushed, not
 - `test/next-steps.test.js` runs the printed commands on the demo repository and scans the resulting copy: no secrets left, branch and commit of the original unchanged. The same walk-through was done by hand in Windows PowerShell.
 - `license-missing` is medium instead of high. Garbled characters in the limitations text fixed (`src/scan.js`).
 - README: terminal output on top (`docs/screenshots/terminal.png`, made by `npm run screenshots`), limits before features.
+- Not verified: the last change to `scripts/screenshots.mjs` (a time limit for the terminal picture, whose first run wrote the file but did not exit) was not run again. The five `report-*.png` pictures still show 0.2.0; the report layout is unchanged.
 - First-user check of 0.2.0 on twelve local repositories: most false alarms are fake credentials in test files, hence the separate step.
 
 ## State
