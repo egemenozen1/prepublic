@@ -1,8 +1,8 @@
 # HANDOVER: Prepublic
 
-_Last updated: 2026-12-23 (v0.3.0 prepared on `feat/one-minute`, not pushed, not published)_
+_Last updated: 2026-12-23 (v0.3.0 on GitHub; npm publish pending)_
 
-**Status: v0.3.0 ready for release.** npm still serves 0.2.0 until the owner publishes.
+**Status: v0.3.0 released on GitHub on 2026-12-23.** npm serves 0.2.0 until the owner logs in and publishes (check with `npm view prepublic version`).
 
 ## v0.3.0 (2026-12-23)
 - `src/next-steps.js` turns findings into ordered steps (`replace`, `remove`, `history`, `fixtures`, `review`). Used by the terminal summary (`src/cli.js`), the Markdown report and `nextSteps` in the JSON report. The HTML report does not show the steps yet.
