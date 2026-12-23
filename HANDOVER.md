@@ -4,6 +4,13 @@ _Last updated: 2026-12-23 (v0.3.0 on GitHub; npm publish pending)_
 
 **Status: v0.3.0 released on GitHub on 2026-12-23.** npm serves 0.2.0 until the owner logs in and publishes (check with `npm view prepublic version`).
 
+## Open: npm publish (needs the owner's npm login)
+Same steps for `prepublic` 0.3.0, `ai-session-doctor` 0.1.2 and `ai-config-inspector` 0.1.1. GitHub releases exist for all three.
+1. `npm login`, press Enter and approve in the browser. The link expires after about 5 minutes; being signed in on npmjs.com is not enough.
+2. In each repository, on `main`: `npm publish`, and approve again if asked. `ai-session-doctor` builds its UI first, so run `npm ci` there if `node_modules` is missing.
+3. Check `npm view <package> version`, then run `npx prepublic@0.3.0 --demo` in an empty folder.
+4. Announce only after that. Then remove this section.
+
 ## v0.3.0 (2026-12-23)
 - `src/next-steps.js` turns findings into ordered steps (`replace`, `remove`, `history`, `fixtures`, `review`). Used by the terminal summary (`src/cli.js`), the Markdown report and `nextSteps` in the JSON report. The HTML report does not show the steps yet.
 - `test/next-steps.test.js` runs the printed commands on the demo repository and scans the resulting copy: no secrets left, branch and commit of the original unchanged. The same walk-through was done by hand in Windows PowerShell.
