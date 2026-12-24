@@ -9,6 +9,8 @@ You need Node.js 20+ and Git. There are no dependencies to install.
 ```sh
 npm test            # run the full test suite
 npm run examples    # generate synthetic example repositories into examples/
+npm run scan:self   # scan this repository with Prepublic
+npm run screenshots # regenerate docs/screenshots with a local headless Chrome or Edge
 node bin/prepublic.js examples/leaky-service
 ```
 

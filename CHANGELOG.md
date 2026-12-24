@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-24
+
+Documentation only; the scanner is unchanged.
+
+### Changed
+- Shorter README: the command comes first, followed by how Prepublic differs from secret scanners. The example is labelled as a demo repository above the picture and in it.
+- The terminal picture is shortened so that it can be read on npm.
+- Options, CI, Gitleaks and configuration moved to `docs/usage.md`, the report to `docs/report.md`, the full list of checks to `docs/checks.md`, and the security model and limitations to `docs/security-and-limits.md`.
+- All screenshots regenerated with the current version.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added
