@@ -1,22 +1,25 @@
 # HANDOVER: Prepublic
 
-_Last updated: 2026-12-23 (v0.3.0 on GitHub; npm publish pending)_
+_Last updated: 2026-12-24 (v0.3.0 on GitHub and npm; v0.3.1 prepared on branch `docs/readme-0.3.1`)_
 
-**Status: v0.3.0 released on GitHub on 2026-12-23.** npm serves 0.2.0 until the owner logs in and publishes (check with `npm view prepublic version`).
+**Status: npm serves `prepublic` 0.3.0, `ai-session-doctor` 0.1.2 and `ai-config-inspector` 0.1.1 (checked 2026-12-24).**
 
-## Open: npm publish (needs the owner's npm login)
-Same steps for `prepublic` 0.3.0, `ai-session-doctor` 0.1.2 and `ai-config-inspector` 0.1.1. GitHub releases exist for all three.
-1. `npm login`, press Enter and approve in the browser. The link expires after about 5 minutes; being signed in on npmjs.com is not enough.
-2. In each repository, on `main`: `npm publish`, and approve again if asked. `ai-session-doctor` builds its UI first, so run `npm ci` there if `node_modules` is missing.
-3. Check `npm view <package> version`, then run `npx prepublic@0.3.0 --demo` in an empty folder.
-4. Announce only after that. Then remove this section.
+## Open: release 0.3.1 (README only)
+npm shows a new README only after a new version is published.
+1. Merge `docs/readme-0.3.1` into `main` once CI is green.
+2. On `main`: `npm login`, then `npm publish` (approve in the browser; the link expires after about 5 minutes). On Windows use `npm.cmd`.
+3. `gh release create v0.3.1`, check `npm view prepublic version` and the README on npmjs.com, then remove this section.
+
+## v0.3.1 (2026-12-24)
+- README cut to the essentials: command first, difference from secret scanners, example labelled as a demo repository (the red "NOT READY TO PUBLISH" was read as the status of the package itself). Details moved to `docs/usage.md`, `docs/report.md`, `docs/checks.md` and `docs/security-and-limits.md`.
+- `scripts/screenshots.mjs`: shortened terminal picture in Geist Mono, new `report-overview.png`. The whole script was run on Linux; all pictures show 0.3.1.
+- Scanner unchanged. 48 tests pass, self-scan has no blockers.
 
 ## v0.3.0 (2026-12-23)
 - `src/next-steps.js` turns findings into ordered steps (`replace`, `remove`, `history`, `fixtures`, `review`). Used by the terminal summary (`src/cli.js`), the Markdown report and `nextSteps` in the JSON report. The HTML report does not show the steps yet.
 - `test/next-steps.test.js` runs the printed commands on the demo repository and scans the resulting copy: no secrets left, branch and commit of the original unchanged. The same walk-through was done by hand in Windows PowerShell.
 - `license-missing` is medium instead of high. Garbled characters in the limitations text fixed (`src/scan.js`).
 - README: terminal output on top (`docs/screenshots/terminal.png`, made by `npm run screenshots`), limits before features.
-- Not verified: the last change to `scripts/screenshots.mjs` (a time limit for the terminal picture, whose first run wrote the file but did not exit) was not run again. The five `report-*.png` pictures still show 0.2.0; the report layout is unchanged.
 - First-user check of 0.2.0 on twelve local repositories: most false alarms are fake credentials in test files, hence the separate step.
 
 ## State
